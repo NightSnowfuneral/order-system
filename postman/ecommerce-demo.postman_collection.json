@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "c5476b71880f4b65b691964c3480e04d",
+    "_postman_id": "d7db28883dc241ba957936ba28b199cc",
     "name": "ecommerce-demo",
     "description": "电商订单履约系统演示流程（①创建订单→②支付→③回调→④发货→⑤确认收货→⑥查询；⑦⑧售后退款）",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -103,7 +103,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\"callback_id\": \"{{cb_id}}\", \"payment_no\": \"{{payment_no}}\", \"trade_no\": \"{{cb_trade_no}}\", \"amount\": \"198.00\", \"result\": \"SUCCESS\", \"timestamp\": \"{{cb_ts}}\", \"sign\": \"{{cb_sign}}\"}"
+          "raw": "{\"callback_id\": \"{{cb_id}}\", \"payment_no\": \"{{payment_no}}\", \"trade_no\": \"{{cb_trade_no}}\", \"amount\": \"198.00\", \"result\": \"success\", \"timestamp\": \"{{cb_ts}}\", \"sign\": \"{{cb_sign}}\"}"
         },
         "auth": {
           "type": "bearer",
@@ -123,7 +123,7 @@
             "exec": [
               "const ts = Math.floor(Date.now()/1000);",
               "const trade_no = \"trade-\" + Date.now();",
-              "const canonical = `${pm.environment.get(\"payment_no\")}|${trade_no}|198.00|SUCCESS|${ts}`;",
+              "const canonical = `${pm.environment.get(\"payment_no\")}|${trade_no}|198.00|success|${ts}`;",
               "pm.environment.set(\"cb_id\", \"cb-\" + Date.now());",
               "pm.environment.set(\"cb_trade_no\", trade_no);",
               "pm.environment.set(\"cb_ts\", String(ts));",
@@ -286,5 +286,3 @@
   ],
   "variable": []
 }
-
-git remote add origin https://github.com/NightSnowfuneral/order-system.git

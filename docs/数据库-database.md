@@ -151,6 +151,20 @@ make db-test
 - 新改模型后生成迁移：`make db-revision m="变更描述"`（autogenerate），审核后 `make db-migrate`。
 - **禁止使用 `Base.metadata.create_all()` 代替 Alembic**（迁移即版本管理）。
 
+### 全量建表语句（database/init/00-create-tables.sql）
+
+Alembic 迁移是**版本管理主路径**（改模型必须走迁移）；`00-create-tables.sql` 提供等价的纯 SQL 全量 DDL（`mysqldump --no-data` 自实际运行数据库导出，与 Alembic 执行结果一致），用于手工初始化、交付物查阅、无 Python 环境建表：
+
+- 内容：7 个 schema 全部 32 张表（25 张业务表 + 7 张 `alembic_version`），含主键/唯一键/索引/外键/`COMMENT`/`utf8mb4_unicode_ci` 字符集。
+- 头尾含 `SET FOREIGN_KEY_CHECKS=0/1`（mysqldump 按字母序导出表，外键表可能先于被引用表出现，全新建库时需关闭外键检查）。
+- 执行方式（Linux 上等效）：
+  ```bash
+  docker compose exec -T mysql mysql -uroot -proot123 --default-character-set=utf8mb4 \
+    < database/init/00-create-tables.sql
+  ```
+- 完整初始化顺序：`01-create-databases.sql`（建库）→ `00-create-tables.sql`（建表）→ `02-seed-data.sql`（基础测试数据）→ `database/demo/01-demo-data.sql`（演示数据）。
+- 已验证：临时 7 库实测执行，32 张表全部创建成功（2026-08-25）。
+
 ### seed 数据（database/init/02-seed-data.sql）
 
 | 数据 | 内容 |
@@ -160,6 +174,18 @@ make db-test
 | 商品 | 1 分类（数码电子）、2 SPU、3 SKU（价格 99.00 / 129.00 / 59.90） |
 | 库存 | sku 1/2/3 可售 100 / 50 / 200 + 1 条 INIT 日志 |
 | 演示订单 | SO20260820000001（PENDING_PAYMENT，2 明细，总额 357.00）+ 1 条 PENDING 支付单 PAY20260820000001 |
+
+### 演示数据（database/demo/01-demo-data.sql）
+
+独立于 seed 的演示数据（幂等，`ON DUPLICATE KEY UPDATE` / `INSERT IGNORE`，可重复执行），供 Linux 部署后走通"下单→支付→发货→确认→售后"完整流程：
+
+| 数据 | 内容 |
+|---|---|
+| 账号 | buyer003（BUYER，id=3）、merchant002（MERCHANT，id=2001，merchant_id=2001），密码均 `admin123` |
+| 商品 | 1 分类（家居日用）+ 3 SPU + 4 SKU（充电宝 ¥79.00×2 款、保温杯 ¥49.90、餐具套装 ¥68.00） |
+| 库存 | sku 4-7 可售 200/150/300/100 + 4 条 INIT 日志（biz_key `demo-init-4~7` 防重复） |
+
+配套演示 token 与 Postman 文件见 [部署-deployment.md](部署-deployment.md)（Linux 演示包）。
 
 ---
 

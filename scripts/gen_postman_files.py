@@ -64,7 +64,7 @@ EXTRACT_AFTER_SALE = [
 CB_PRE = [
     'const ts = Math.floor(Date.now()/1000);',
     'const trade_no = "trade-" + Date.now();',
-    'const canonical = `${pm.environment.get("payment_no")}|${trade_no}|198.00|SUCCESS|${ts}`;',
+    'const canonical = `${pm.environment.get("payment_no")}|${trade_no}|198.00|success|${ts}`;',
     'pm.environment.set("cb_id", "cb-" + Date.now());',
     'pm.environment.set("cb_trade_no", trade_no);',
     'pm.environment.set("cb_ts", String(ts));',
@@ -90,7 +90,7 @@ items = [
             "payment_no": "{{payment_no}}",
             "trade_no": "{{cb_trade_no}}",
             "amount": "198.00",
-            "result": "SUCCESS",
+            "result": "success",
             "timestamp": "{{cb_ts}}",
             "sign": "{{cb_sign}}",
         }, ensure_ascii=False),

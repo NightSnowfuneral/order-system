@@ -107,7 +107,7 @@ docker compose down
 | Redis | `redis-data`（命名卷，/data） | AOF（`--appendonly yes`）；MQ 消费幂等键持久化 |
 | RabbitMQ | `rabbitmq-data`（命名卷，/var/lib/rabbitmq） | Mnesia 节点数据；**固定 hostname `order-rabbitmq`** 保证节点名稳定，重建后队列/交换机自动恢复 |
 
-已实测验证：`docker compose down`（不删卷）→ 再次 `up -d` 后，MySQL 数据（7 库 167 SPU）、Redis 幂等键、RabbitMQ 队列（10 个含 DLQ）全部恢复。
+已实测验证：`docker compose down`（不删卷）→ 再次 `up -d` 后，MySQL 数据（7 库 2 SPU）、Redis 幂等键、RabbitMQ 队列（10 个含 DLQ）全部恢复。
 
 ## 9. 数据库初始化
 
@@ -117,7 +117,7 @@ docker compose down
 2. **迁移**：一次性 `migrate` 服务（`deploy/migrate/`）对 7 个 schema 依次执行 `alembic upgrade head`（DATABASE_URL 由环境变量注入，env.py 自动发现各库 models）。
 3. **种子数据**：`deploy/migrate/seed.py` 执行 `database/init/02-seed-data.sql`（14 张表，`ON DUPLICATE KEY UPDATE` / `INSERT IGNORE` 幂等）。
 
-第二次及以后启动：`01-create-databases.sql` 不再执行（仅首次）；migrate 服务的 `alembic upgrade head` 与 seed 均为幂等，**不破坏已有数据**（已实测：重建容器后 167 SPU / 3 用户等数据完整保留）。
+第二次及以后启动：`01-create-databases.sql` 不再执行（仅首次）；migrate 服务的 `alembic upgrade head` 与 seed 均为幂等，**不破坏已有数据**（已实测：重建容器后 2 SPU / 3 用户等数据完整保留）。
 
 ## 10. RabbitMQ 初始化
 
@@ -263,7 +263,7 @@ Windows + Docker Desktop 仅用于本地开发、本地联调、开发人员验�
 | Logistics Service | PASS | 未执行 | /health 200 |
 | After Sale Service | PASS | 未执行 | /health 200 |
 | Healthcheck | PASS | 未执行 | 10/10 healthy |
-| MySQL持久化 | PASS | 未执行 | down+up 数据完整（167 SPU/用户） |
+| MySQL持久化 | PASS | 未执行 | down+up 数据完整（2 SPU/用户） |
 | Redis持久化 | PASS | 未执行 | down+up 幂等键完整 |
 | RabbitMQ持久化 | PASS | 未执行 | 固定 hostname；down+up 队列恢复 |
 | 环境变量 | PASS | 未执行 | .env.example/.env/.gitignore 机制 |

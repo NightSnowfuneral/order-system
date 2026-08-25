@@ -206,7 +206,7 @@
 | docker compose config | PASS | 配置校验 OK |
 | docker compose up -d | PASS | 10/10 容器运行 |
 | docker compose ps | PASS | mysql/redis/rabbitmq/gateway/product/inventory/order/payment/logistics/after-sale 全部 **Up (healthy)**（含 healthcheck 探测） |
-| 数据持久化 | PASS | down+up 后 MySQL（167 SPU）/Redis 幂等键/RabbitMQ 队列恢复（部署文档实测记录） |
+| 数据持久化 | PASS | down+up 后 MySQL（2 SPU）/Redis 幂等键/RabbitMQ 队列恢复（部署文档实测记录） |
 | Linux 正式部署验收 | **NOT EXECUTED** | 本机为 Windows 环境；标准为 Linux + Docker Engine（docs/部署-deployment.md 第 16 节），如实标注 |
 
 **Docker（Windows 开发环境）：PASS；Linux 正式验收：NOT EXECUTED**
@@ -256,8 +256,8 @@
 | 6 | 技术选型 | YES（README + architecture） | YES | YES | PASS |
 | 7 | 本地启动指南 | YES（README 本地/Docker 启动 + 部署-deployment.md） | YES | YES | PASS |
 | 8 | API文档 | YES（docs/API文档-api.md，与实际 OpenAPI 一致） | YES | YES | PASS |
-| 9 | 数据库初始化脚本 | YES（01-create-databases.sql + 02-seed-data.sql + Alembic 迁移） | YES | YES（实际运行通过） | PASS |
-| 10 | 测试数据 | YES（seed：167 SPU、3 用户、34 项权限装配） | YES | YES | PASS |
+| 9 | 数据库初始化脚本 | YES（01-create-databases.sql 建库 + 00-create-tables.sql 全量建表 DDL + 02-seed-data.sql 基础数据 + Alembic 迁移） | YES | YES（00-create-tables.sql 已实测：7 库 32 表全部创建成功） | PASS |
+| 10 | 测试数据 | YES（seed：2 SPU/3 SKU、3 用户、34 项权限装配 + demo/01-demo-data.sql 演示数据：buyer003/merchant002 + 3 SPU/4 SKU + 库存） | YES | YES（运行库实测 2 SPU/3 SKU/3 用户/34 权限；demo SQL 幂等可重复执行） | PASS |
 
 **第九章 10 项交付物全部 PASS**
 

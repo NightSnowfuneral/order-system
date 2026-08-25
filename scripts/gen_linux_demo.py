@@ -111,7 +111,7 @@ def cb_pre(sign_secret: str) -> list[str]:
     return [
         'const ts = Math.floor(Date.now()/1000);',
         'const trade_no = "trade-" + Date.now();',
-        'const canonical = `${pm.environment.get("payment_no")}|${trade_no}|158.00|SUCCESS|${ts}`;',
+        'const canonical = `${pm.environment.get("payment_no")}|${trade_no}|158.00|success|${ts}`;',
         'pm.environment.set("cb_id", "cb-" + Date.now());',
         'pm.environment.set("cb_trade_no", trade_no);',
         'pm.environment.set("cb_ts", String(ts));',
@@ -137,7 +137,7 @@ def build_collection(sign_secret: str):
             body=json.dumps({
                 "callback_id": "{{cb_id}}", "payment_no": "{{payment_no}}",
                 "trade_no": "{{cb_trade_no}}", "amount": "158.00",
-                "result": "SUCCESS", "timestamp": "{{cb_ts}}", "sign": "{{cb_sign}}",
+                "result": "success", "timestamp": "{{cb_ts}}", "sign": "{{cb_sign}}",
             }, ensure_ascii=False),
             token_var="system_token", pre=cb_pre(sign_secret)),
         req("④ 商家发货", "POST", "{{base_url}}:8003/api/v1/orders/{{order_no}}/ship",
