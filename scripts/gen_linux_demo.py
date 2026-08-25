@@ -200,8 +200,8 @@ def main() -> None:
 
     tokens = make_tokens(args.secret)
 
-    # 1) linux_demo_tokens.env（LF 换行，Linux 可直接使用）
-    env_file = ROOT / "linux_demo_tokens.env"
+    # 1) Linux演示Token.env（LF 换行，Linux 可直接使用）
+    env_file = ROOT / "Linux演示Token.env"
     with open(env_file, "w", encoding="utf-8", newline="\n") as f:
         for k, v in tokens.items():
             f.write(f"{k}={v}\n")
@@ -209,8 +209,8 @@ def main() -> None:
     # 2) Postman collection + environment
     out_dir = ROOT / "postman" / "linux"
     out_dir.mkdir(parents=True, exist_ok=True)
-    col_path = out_dir / "ecommerce-demo-linux.postman_collection.json"
-    env_path = out_dir / "ecommerce-demo-linux.postman_environment.json"
+    col_path = out_dir / "电商演示-集合.postman_collection.json"
+    env_path = out_dir / "电商演示-环境.postman_environment.json"
     col_path.write_text(json.dumps(build_collection(args.sign_secret), ensure_ascii=False, indent=2), encoding="utf-8")
     env_path.write_text(json.dumps(build_env(tokens, args.base_url), ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -218,7 +218,7 @@ def main() -> None:
     print(f"  {env_file}")
     print(f"  {col_path}")
     print(f"  {env_path}")
-    print("使用: Postman Import 两个 json → 环境选 ecommerce-demo-linux → base_url 改为服务器 IP")
+    print("使用: Postman Import 两个 json → 环境选 电商演示 → base_url 改为服务器 IP")
 
 
 if __name__ == "__main__":

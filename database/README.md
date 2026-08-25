@@ -20,8 +20,8 @@ database/
 └── er-diagram/              # ER 图（阶段17 交付物）
 ```
 
-边界（见 docs/architecture.md 第四节）：
+边界（见 docs/架构-architecture.md 第四节）：
 
 - 每服务独立 schema，禁止跨库访问；
 - MySQL 为库存/订单/支付状态的最终数据源；
-- 表结构以 docs/requirements-matrix.md 第九章数据表映射为准。
+- 表结构以 docs/需求矩阵-requirements-matrix.md 第九章数据表映射为准。

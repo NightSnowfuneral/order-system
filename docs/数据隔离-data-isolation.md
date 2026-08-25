@@ -2,8 +2,8 @@
 
 > 来源：需求文档 7.3 安全要求 + 本阶段角色模型
 > 原则：Data Scope 过滤在业务服务 Repository 层**强制拼接**，不可由请求参数覆盖
-> 配套：[role-model.md](role-model.md) / [permission-model.md](permission-model.md) / [role-api-matrix.md](role-api-matrix.md)
-> 阶段18 审计：已与实际实现核对——Data Scope 在业务服务 application 层强制（BuyerDataScope/MerchantDataScope），越权返回 403/404；SystemDataScope 已定义但服务未使用（见 [assumptions.md](assumptions.md) A2）。
+> 配套：[角色模型-role-model.md](角色模型-role-model.md) / [权限模型-permission-model.md](权限模型-permission-model.md) / [角色API矩阵-role-api-matrix.md](角色API矩阵-role-api-matrix.md)
+> 阶段18 审计：已与实际实现核对——Data Scope 在业务服务 application 层强制（BuyerDataScope/MerchantDataScope），越权返回 403/404；SystemDataScope 已定义但服务未使用（见 [假设差异-assumptions.md](假设差异-assumptions.md) A2）。
 > 日期：2026-08-20（阶段18 审计更新：2026-08-25）
 
 ---
@@ -14,9 +14,9 @@ Data Scope 依据 **JWT 声明**（gateway 验签后透传）而非请求体：
 
 - `user_id`：当前登录用户 ID
 - `merchant_id`：当前商家 ID（BUYER 为 null）
-- `roles` / `permissions`：角色与权限（权限矩阵见 [role-api-matrix.md](role-api-matrix.md)）
+- `roles` / `permissions`：角色与权限（权限矩阵见 [角色API矩阵-role-api-matrix.md](角色API矩阵-role-api-matrix.md)）
 
-> 设计假设（#A2）：**一个订单只归属单一商家**（`order.merchant_id`）。需求文档未定义多店铺/跨店订单，此假设保证 MERCHANT 隔离可行；跨店订单演进方案记录于 [requirements-matrix.md](requirements-matrix.md)。
+> 设计假设（#A2）：**一个订单只归属单一商家**（`order.merchant_id`）。需求文档未定义多店铺/跨店订单，此假设保证 MERCHANT 隔离可行；跨店订单演进方案记录于 [需求矩阵-requirements-matrix.md](需求矩阵-requirements-matrix.md)。
 
 ---
 

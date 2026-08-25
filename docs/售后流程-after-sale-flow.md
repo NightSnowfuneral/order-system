@@ -81,7 +81,7 @@
 - **重复退款不重复**：`payment_refunds.after_sale_no` 唯一约束（迁移 `uk_payment_refunds_aftersale`）；F09 断言退款记录恰 1 条。
 - **库存回补不重复**：inventory_log `(sku_id, op_type='REFUND', biz_no=after_sale_no)` 唯一；F09 断言恰 1 条。
 - **重复 receive 幂等**：F09 重复调用 receive 后仍各恰 1 条。
-- **事件消费幂等**：Redis 幂等键（前缀见 [docs/consistency.md](consistency.md)）。
+- **事件消费幂等**：Redis 幂等键（前缀见 [docs/一致性-consistency.md](一致性-consistency.md)）。
 - 订单状态：售后触发时订单由 SYSTEM 内部端点标记 `REFUNDING`（仅 SYSTEM 可调），退款完成后事件推进至 `CLOSED`；中途取消/关闭路径不冲突（状态机约束）。
 
 ## 6. 数据表（after_sale_db）
@@ -91,4 +91,4 @@
 - `after_sale_logs`：售后状态流转日志（after_sale_id → after_sales.id 外键；操作者 OPERATOR_*）。
 - 关联库：退款记录在 payment_db.payment_refunds（`after_sale_no` 关联、唯一）；库存回补流水在 inventory_db.inventory_log（`biz_no=after_sale_no`）。
 
-> 表结构与字段明细见 [docs/database.md](database.md)、[docs/er-diagram.md](er-diagram.md)；验收见 [docs/acceptance-report.md](acceptance-report.md) F09。
+> 表结构与字段明细见 [docs/数据库-database.md](数据库-database.md)、[docs/ER图-er-diagram.md](ER图-er-diagram.md)；验收见 [docs/验收报告-acceptance-report.md](验收报告-acceptance-report.md) F09。

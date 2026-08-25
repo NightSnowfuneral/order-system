@@ -1,8 +1,8 @@
 # 一致性设计（Consistency）
 
-> 依据：requirements-matrix.md 第六、七章 + 阶段0 总规则（禁止分布式事务框架）
+> 依据：需求矩阵-requirements-matrix.md 第六、七章 + 阶段0 总规则（禁止分布式事务框架）
 > 目标：不引入分布式事务框架，通过「本地事务 + Outbox 可靠发布 + RabbitMQ 可靠消费 + 幂等 + 补偿/对账」达成最终一致
-> 配套：architecture.md / order-flow.md / payment-flow.md / inventory-flow.md
+> 配套：架构-architecture.md / 订单流程-order-flow.md / 支付流程-payment-flow.md / 库存流程-inventory-flow.md
 > 本文档含 C-8 实现事实（六事件 / 消息信封 / Outbox relay / 消费重试与 DLQ / 幂等 / 权限）
 > 阶段18 审计：已与实际实现核对一致（Outbox relay / publisher confirm / consumer ack / 重试与 DLQ / Redis 消费幂等 / 补偿）；C-8 e2e 4/4 PASS（tests/test_event_consistency.py）。
 > 更新：2026-08-24（C-8）；阶段18 审计更新：2026-08-25
@@ -85,7 +85,7 @@ PaymentSucceeded → `payment_no`；RefundCompleted → `after_sale_no`（payloa
 
 ### 2.3 权限：MQ 消费者属于 SYSTEM 内部能力
 
-- 消费事件所需权限统一为 `system:mq`（ROLE_SYSTEM 专属，见 permission-model.md）；
+- 消费事件所需权限统一为 `system:mq`（ROLE_SYSTEM 专属，见 权限模型-permission-model.md）；
 - 普通 BUYER / MERCHANT **不能伪造系统事件**：服务间事件只经 Outbox relay 发布，
   业务 API 不提供任何「模拟事件」端点；SYSTEM 角色 token 由服务持有（JWT_SECRET 一致签发）；
 - 事件消费幂等键写入 Redis（`<service>:consumed:{event_id}`）——消费者身份与 SYSTEM 绑定。
@@ -147,7 +147,7 @@ PaymentSucceeded → `payment_no`；RefundCompleted → `after_sale_no`（payloa
 ### 4.1 适用服务
 
 order-service、payment-service、after-sale-service、inventory-service 各一张 `outbox_events` 表
-（结构见 architecture.md 第七节 / database.md）。
+（结构见 架构-architecture.md 第七节 / 数据库-database.md）。
 
 ### 4.2 发布流程
 

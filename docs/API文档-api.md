@@ -104,7 +104,7 @@
 | MERCHANT（9） | `product:create` `product:update` `inventory:view` `inventory:adjust` `order:view_merchant` `order:ship` `after_sale:audit` `after_sale:receive` `product:view` |
 | SYSTEM（15） | `inventory:reserve` `inventory:release` `inventory:confirm` `order:view` `order:cancel` `order:confirm` `order:refund` `payment:callback` `payment:refund` `logistics:create` `logistics:view` `logistics:sync` `after_sale:view_self` `system:job` `system:mq`（等） |
 
-> 明细与核对方法见 [docs/permission-model.md](permission-model.md)（与实际 `database/init/02-seed-data.sql` 装配一致，由 tests/test_database_integration.py 抽查）。
+> 明细与核对方法见 [docs/权限模型-permission-model.md](权限模型-permission-model.md)（与实际 `database/init/02-seed-data.sql` 装配一致，由 tests/test_database_integration.py 抽查）。
 
 ## 10. 手机号脱敏（敏感数据保护）
 

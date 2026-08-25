@@ -16,12 +16,12 @@
 
 ---
 
-# 2. 需求符合性（依据 docs/requirements-matrix.md + 实际代码/测试）
+# 2. 需求符合性（依据 docs/需求矩阵-requirements-matrix.md + 实际代码/测试）
 
 | 分类 | 检查项 | 状态 | 证据 | 备注 |
 |---|---|---|---|---|
-| 需求 | 第三章 业务角色 | PASS | BUYER/MERCHANT/SYSTEM 贯穿 API→鉴权→服务→仓储→测试（docs/api.md 权限表、tests/acceptance/ 三身份 fixture） | 三角色真实装配于 seed（11/9/15 权限） |
-| 需求 | 第四章 业务流程 | PASS | 订单/库存/支付/发货/确认收货/取消/超时取消/售后全流程实现（docs/order-flow.md、inventory-flow.md、payment-flow.md、logistics-flow.md、after-sale-flow.md，均经阶段18 审计） | 与实现一致 |
+| 需求 | 第三章 业务角色 | PASS | BUYER/MERCHANT/SYSTEM 贯穿 API→鉴权→服务→仓储→测试（docs/API文档-api.md 权限表、tests/acceptance/ 三身份 fixture） | 三角色真实装配于 seed（11/9/15 权限） |
+| 需求 | 第四章 业务流程 | PASS | 订单/库存/支付/发货/确认收货/取消/超时取消/售后全流程实现（docs/订单流程-order-flow.md、库存流程-inventory-flow.md、支付流程-payment-flow.md、物流流程-logistics-flow.md、售后流程-after-sale-flow.md，均经阶段18 审计） | 与实现一致 |
 | 需求 | 第五章 功能要求 | PASS | P0 主体全部实现；F01-F10 27/27 用例覆盖主要功能点（tests/acceptance/） | 加分项（如 JWT 黑白名单等）按需求矩阵为可选项，未实现项见第 19 节 |
 | 需求 | 第九章 必须交付 | PASS | 10 项交付物全部存在且有效（第 17 节逐项） | — |
 | 需求 | 第十章 验收标准 | PASS | F01-F10 全部 PASS（第 12 节）；AUTH 见第 13 节 | — |
@@ -64,7 +64,7 @@
 | 幂等字段 | PASS | callback_id（唯一）、after_sale_no（退款唯一）、event_id（outbox 唯一）、client_request_id（订单幂等） |
 | 外键 | PASS | 库内物理外键生效（order_items→orders、user_roles→users 等实测约束拒绝） |
 | 状态字段 | PASS | 订单 7 状态/支付 4 状态/售后 6 状态/库存 op_type 枚举常量 |
-| model/迁移声明差异 | 记录（非 FAIL） | A3 索引声明缺失、A4 inventory outbox model 缺失、A5 约束命名（见 docs/assumptions.md，不影响运行） |
+| model/迁移声明差异 | 记录（非 FAIL） | A3 索引声明缺失、A4 inventory outbox model 缺失、A5 约束命名（见 docs/假设差异-assumptions.md，不影响运行） |
 
 ---
 
@@ -78,7 +78,7 @@
 | reservation | PASS | inventory_reservations 表真实存在，occupy/release 成对 |
 | release 幂等 | PASS | F04 重复取消/补偿释放不重复回补（库存流水恰 1 条） |
 | confirm 幂等 | PASS | F06 发货确认落账不重复 |
-| 幽灵预占 | 已修复验证 | 性能专项发现→修复→复验 0 泄漏（docs/performance-report.md 第 14-15 节） |
+| 幽灵预占 | 已修复验证 | 性能专项发现→修复→复验 0 泄漏（docs/性能报告-performance-report.md 第 14-15 节） |
 
 **最终：PASS**
 
@@ -207,7 +207,7 @@
 | docker compose up -d | PASS | 10/10 容器运行 |
 | docker compose ps | PASS | mysql/redis/rabbitmq/gateway/product/inventory/order/payment/logistics/after-sale 全部 **Up (healthy)**（含 healthcheck 探测） |
 | 数据持久化 | PASS | down+up 后 MySQL（167 SPU）/Redis 幂等键/RabbitMQ 队列恢复（部署文档实测记录） |
-| Linux 正式部署验收 | **NOT EXECUTED** | 本机为 Windows 环境；标准为 Linux + Docker Engine（docs/deployment.md 第 16 节），如实标注 |
+| Linux 正式部署验收 | **NOT EXECUTED** | 本机为 Windows 环境；标准为 Linux + Docker Engine（docs/部署-deployment.md 第 16 节），如实标注 |
 
 **Docker（Windows 开发环境）：PASS；Linux 正式验收：NOT EXECUTED**
 
@@ -228,7 +228,7 @@
 
 ---
 
-# 16. 性能（读取 docs/performance-report.md，2026-08-24 实测，本阶段未重跑）
+# 16. 性能（读取 docs/性能报告-performance-report.md，2026-08-24 实测，本阶段未重跑）
 
 | 并发 | 请求数 | QPS | Avg(ms) | P50(ms) | P95(ms) | P99(ms) | 错误率 | 结果 |
 |---|---|---|---|---|---|---|---|---|
@@ -250,12 +250,12 @@
 |---|---|---|---|---|---|
 | 1 | 完整源代码 | YES | YES | YES | PASS |
 | 2 | 设计说明 | YES（architecture/database/order-flow 等 13 份，均加阶段18 审计头注） | YES | YES | PASS |
-| 3 | 系统架构图 | YES（docs/architecture.mmd + architecture.md） | YES | YES（图中 service_token/登录签发表述已修正） | PASS |
-| 4 | 数据库ER图 | YES（docs/er-diagram.md，Mermaid） | YES | YES（3 处声明差异已记录非功能差异） | PASS |
+| 3 | 系统架构图 | YES（docs/architecture.mmd + 架构-architecture.md） | YES | YES（图中 service_token/登录签发表述已修正） | PASS |
+| 4 | 数据库ER图 | YES（docs/ER图-er-diagram.md，Mermaid） | YES | YES（3 处声明差异已记录非功能差异） | PASS |
 | 5 | 核心流程 | YES（order/inventory/payment/logistics/after-sale 5 份） | YES | YES | PASS |
 | 6 | 技术选型 | YES（README + architecture） | YES | YES | PASS |
-| 7 | 本地启动指南 | YES（README 本地/Docker 启动 + deployment.md） | YES | YES | PASS |
-| 8 | API文档 | YES（docs/api.md，与实际 OpenAPI 一致） | YES | YES | PASS |
+| 7 | 本地启动指南 | YES（README 本地/Docker 启动 + 部署-deployment.md） | YES | YES | PASS |
+| 8 | API文档 | YES（docs/API文档-api.md，与实际 OpenAPI 一致） | YES | YES | PASS |
 | 9 | 数据库初始化脚本 | YES（01-create-databases.sql + 02-seed-data.sql + Alembic 迁移） | YES | YES（实际运行通过） | PASS |
 | 10 | 测试数据 | YES（seed：167 SPU、3 用户、34 项权限装配） | YES | YES | PASS |
 
@@ -277,7 +277,7 @@
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| Linux 正式部署验收 | NOT EXECUTED | 需 Linux + Docker Engine 环境执行（标准见 deployment.md 第 16 节） |
+| Linux 正式部署验收 | NOT EXECUTED | 需 Linux + Docker Engine 环境执行（标准见 部署-deployment.md 第 16 节） |
 | 性能验收（订单创建 P99 < 500ms） | FAIL | 10/50/100/500 并发实测 4.0s/16.7s/29.3s/60.4s；百万查询 2/2 PASS |
 | 单元测试目录 | NOT IMPLEMENTED | 无独立单测（现有为 acceptance/integration/health/security），如实说明 |
 | Lint 工具配置 | NOT IMPLEMENTED | 未发现 ruff/black/mypy/flake8 配置 |
@@ -291,7 +291,7 @@
 | P0 | 无 | F01-F10/AUTH 全 PASS、无越权、无超卖、无重复退款/回调、无状态非法流转、无敏感泄漏、数据库初始化与核心服务/Docker 均可运行 |
 | P1 | 性能不达标 | P99 超目标 8~120 倍；主因 Windows Docker 网络栈尖刺+同 SKU 行锁+本机 CPU 争用；建议 Linux 环境复测（非业务逻辑缺陷） |
 | P1 | Linux 部署未验收 | Windows 结果不能替代 Linux 正式验收 |
-| P2 | model/迁移 3 处声明差异 | A3/A4/A5（索引声明、inventory outbox model、约束命名），不影响运行，见 assumptions.md |
+| P2 | model/迁移 3 处声明差异 | A3/A4/A5（索引声明、inventory outbox model、约束命名），不影响运行，见 假设差异-assumptions.md |
 | P2 | 加分项与 lint/单测缺失 | 非必须项，如实申报 |
 
 ---
@@ -318,6 +318,6 @@
 
 当前代码、测试、部署（Windows 实际验证）及第九章交付物已经完成最终审计，未发现 P0 问题，可以作为最终面试提交版本。
 
-面试答辩必须如实说明以下两项（已写入本报告与 docs/deployment.md、docs/performance-report.md）：
+面试答辩必须如实说明以下两项（已写入本报告与 docs/部署-deployment.md、docs/性能报告-performance-report.md）：
 1. **性能**：订单创建 P99 实测 4.0s~60.4s，未达 500ms 目标（PERFORMANCE ACCEPTANCE: NOT READY；瓶颈已定位为 Windows Docker 网络栈 + 行锁排队，建议 Linux 复测）。
 2. **部署**：Linux 正式部署验收未执行（DEPLOYMENT ACCEPTANCE: NOT READY）；Windows 开发环境 10/10 容器 healthy。

@@ -1,8 +1,8 @@
 # 订单流程设计（Order Flow）
 
-> 依据：requirements-matrix.md 4.1 订单状态机 + 5.3 功能清单 + F01/F04/F05/F06/F07/F08/F09
-> 配套：architecture.md / inventory-flow.md / consistency.md / role-api-matrix.md
-> 阶段18 审计：本流程设计已全部实现，并已与实际代码核对一致（7 状态状态机/库存预占/事件推进/超时任务均相符；取消路径含 stock_released 标记的幂等补偿，见 consistency.md）。
+> 依据：需求矩阵-requirements-matrix.md 4.1 订单状态机 + 5.3 功能清单 + F01/F04/F05/F06/F07/F08/F09
+> 配套：架构-architecture.md / 库存流程-inventory-flow.md / 一致性-consistency.md / 角色API矩阵-role-api-matrix.md
+> 阶段18 审计：本流程设计已全部实现，并已与实际代码核对一致（7 状态状态机/库存预占/事件推进/超时任务均相符；取消路径含 stock_released 标记的幂等补偿，见 一致性-consistency.md）。
 > 日期：2026-08-20（阶段18 审计更新：2026-08-25）
 
 ---
@@ -274,7 +274,7 @@ sequenceDiagram
 | order /refunding 调用失败 | 仅退款停在 REVIEW_PASSED；退货退款停在 RETURN_SHIPPED（不推进） | 调度器（300s 超时）+ 手动端点 _execute_refund 重试 |
 | payment refund 调用失败 | after_sale→REFUNDING | 同上 |
 
-**要点**：审核驳回必须填原因（REVIEW_REJECTED 终态，可重新申请）；退款执行幂等（order /refunding、payment refund 均幂等，同状态迁移幂等返回）；订单状态 REFUNDING→CLOSED 由消费 refund.completed 事件驱动（order-service 是订单状态的唯一写入者）；库存回补由 after_sale.inventory_refund 事件独立驱动，按售后类型区分（仅退=释放锁定，退返=已售回可售）；支付与售后的退款幂等细节见 consistency.md。
+**要点**：审核驳回必须填原因（REVIEW_REJECTED 终态，可重新申请）；退款执行幂等（order /refunding、payment refund 均幂等，同状态迁移幂等返回）；订单状态 REFUNDING→CLOSED 由消费 refund.completed 事件驱动（order-service 是订单状态的唯一写入者）；库存回补由 after_sale.inventory_refund 事件独立驱动，按售后类型区分（仅退=释放锁定，退返=已售回可售）；支付与售后的退款幂等细节见 一致性-consistency.md。
 
 ---
 

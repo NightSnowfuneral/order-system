@@ -1,7 +1,7 @@
 # ER 图（Entity-Relationship Diagram）
 
-> 阶段4产出，与 [database.md](database.md) 配套。实线 = 库内外键；跨库关系为**逻辑引用**（虚线概念，无物理外键），图中以说明文字标注。
-> 阶段18 审计：已与实际 models 核对一致（表/字段/外键相符；3 处 model/迁移声明差异见 [assumptions.md](assumptions.md)）。
+> 阶段4产出，与 [数据库-database.md](数据库-database.md) 配套。实线 = 库内外键；跨库关系为**逻辑引用**（虚线概念，无物理外键），图中以说明文字标注。
+> 阶段18 审计：已与实际 models 核对一致（表/字段/外键相符；3 处 model/迁移声明差异见 [假设差异-assumptions.md](假设差异-assumptions.md)）。
 > 渲染：GitHub / VS Code（Markdown Preview Mermaid Support）直接预览。
 
 ---
@@ -36,7 +36,7 @@ order_db ───────┐  └──────────────
                        └──────────────────┘
 ```
 
-**跨库逻辑引用清单**（详见 [database.md 第四节](database.md#四跨库引用逻辑引用禁止跨库外键)）：
+**跨库逻辑引用清单**（详见 [数据库-database.md 第四节](数据库-database.md#四跨库引用逻辑引用禁止跨库外键)）：
 
 | 引用 | 说明 |
 |---|---|

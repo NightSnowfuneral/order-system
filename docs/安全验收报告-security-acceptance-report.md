@@ -8,7 +8,7 @@
 - **无注册/登录 HTTP 接口**：token 由服务端按 seed 用户签发，无密码存储/哈希环节。
 - **鉴权依赖**：`require_permission(permission, roles=None)`（单权限 + 可选角色集合）与 `require_any_permission(*permissions)`（任一满足即可）；两函数定义于 `shared/auth/deps.py`，各服务可自定义依赖组合。
 - **数据隔离**：`BuyerDataScope`/`MerchantDataScope` 于各服务 application 层强制（买家只能取/改自己的订单与售后；商家只能取/改本商户数据）。越权访问返回 403/404（故意不区分，避免枚举）。
-- **服务间认证**：`shared/auth/service.py` 定义 `require_service_token`（SERVICE_TOKEN 校验），但**服务代码中未使用**——内部端点（支付回调、超时取消、批量任务）实际以 SYSTEM 角色 JWT + `require_permission` 鉴权。同样，`SystemDataScope` 类已定义但服务代码未使用。这两处"已定义未使用"如实记录于 [docs/assumptions.md](assumptions.md)。
+- **服务间认证**：`shared/auth/service.py` 定义 `require_service_token`（SERVICE_TOKEN 校验），但**服务代码中未使用**——内部端点（支付回调、超时取消、批量任务）实际以 SYSTEM 角色 JWT + `require_permission` 鉴权。同样，`SystemDataScope` 类已定义但服务代码未使用。这两处"已定义未使用"如实记录于 [docs/假设差异-assumptions.md](假设差异-assumptions.md)。
 - **接口签名**：支付回调不依赖 JWT，以 HMAC-SHA256 签名（`CALLBACK_SIGN_SECRET`）+ 回调幂等键（callback_id 唯一）防护。
 
 ## 2. 权限矩阵（代码事实，34 项权限）
@@ -19,7 +19,7 @@
 | MERCHANT | 9 | 商侧接口（商品管理/发货/售后审核/库存等） |
 | SYSTEM | 15 | 内部接口（支付回调/超时取消/批量任务等） |
 
-> 完整矩阵见 [docs/permission-model.md](permission-model.md)（已与实际 seed 装配核对一致）；seed 装配与权限表一致性由 `tests/test_database_integration.py` 抽查覆盖。
+> 完整矩阵见 [docs/权限模型-permission-model.md](权限模型-permission-model.md)（已与实际 seed 装配核对一致）；seed 装配与权限表一致性由 `tests/test_database_integration.py` 抽查覆盖。
 
 ## 3. AUTH01-AUTH10 验收表
 
@@ -36,8 +36,8 @@
 | AUTH06 | 越权操作：BUYER 不能发货/确认收货/审核售后；MERCHANT 不能确认收货 | `test_f06.py`（BUYER 发货 403）、`test_f07.py`（MERCHANT 确认 403）、`test_f09.py`（BUYER 审核 403） | PASS |
 | AUTH07 | 权限矩阵与 seed 装配一致（BUYER 11 / MERCHANT 9 / SYSTEM 15） | `tests/test_database_integration.py`（seed 加载与抽查） | PASS |
 | AUTH08 | 支付回调安全：HMAC 验签 + callback_id 幂等（重复回调不重复处理） | `tests/acceptance/test_f05.py`（同/不同 callback_id 幂等用例） | PASS |
-| AUTH09 | 密钥管理：JWT_SECRET / CALLBACK_SIGN_SECRET / SERVICE_TOKEN 经环境变量注入，不硬编码于代码与镜像；.env 不提交 Git | 代码 + docker-compose + .gitignore 审计（见 deployment.md 第 3 节） | PASS |
-| AUTH10 | 内部接口不对外暴露：Gateway 拦截 `/api/v1/internal/**`（404） | Gateway 路由代码审计（deployment.md 第 12 节） | PASS |
+| AUTH09 | 密钥管理：JWT_SECRET / CALLBACK_SIGN_SECRET / SERVICE_TOKEN 经环境变量注入，不硬编码于代码与镜像；.env 不提交 Git | 代码 + docker-compose + .gitignore 审计（见 部署-deployment.md 第 3 节） | PASS |
+| AUTH10 | 内部接口不对外暴露：Gateway 拦截 `/api/v1/internal/**`（404） | Gateway 路由代码审计（部署-deployment.md 第 12 节） | PASS |
 
 ## 4. PHONE-MASKING（手机号脱敏验收，2026-08-25 新增）
 

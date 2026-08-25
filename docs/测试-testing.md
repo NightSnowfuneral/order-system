@@ -59,7 +59,7 @@
 | diag_chain.py / diag_c_only.py / diag_conn.py / diag_c1.py / diag_c5.py | 链路耗时诊断（get_sku/occupy/全链路）、连接复用对比、单连接/5 并发诊断，结果写 logs/diag-*.json |
 | seed_million_orders.py | 非 pytest 脚本：递归 CTE 批插 100 万条 SOPERF 订单 |
 
-**最近一次实际结果**（logs/perf-final-*.log，2026-08-24）：C10 P99=4012ms、C50=16697ms、C100=29265ms、C500=60376ms（目标 <500ms，全部 FAIL）；百万查询 2/2 PASS。结论见 [docs/performance-report.md](performance-report.md)：**PERFORMANCE ACCEPTANCE: NOT READY**。
+**最近一次实际结果**（logs/perf-final-*.log，2026-08-24）：C10 P99=4012ms、C50=16697ms、C100=29265ms、C500=60376ms（目标 <500ms，全部 FAIL）；百万查询 2/2 PASS。结论见 [docs/性能报告-performance-report.md](性能报告-performance-report.md)：**PERFORMANCE ACCEPTANCE: NOT READY**。
 
 ## 6. 最近一次验收运行结果（Windows 开发环境，2026-08-25）
 
@@ -71,4 +71,4 @@
 | tests/test_event_consistency.py | **4/4 PASS** |
 | tests/security/（手机号脱敏，本次新增） | **9/9 PASS**（单元 6 + API 级 3） |
 
-> 说明：以上为 Windows + Docker Desktop（MySQL/Redis/RabbitMQ 容器化）环境实际执行结果；Linux 正式部署验收未执行（见 [deployment.md](deployment.md) 第 16 节）。脱敏回归：手机号脱敏实现后 F01-F10 全量重跑 27/27 不受影响（2026-08-25）。
+> 说明：以上为 Windows + Docker Desktop（MySQL/Redis/RabbitMQ 容器化）环境实际执行结果；Linux 正式部署验收未执行（见 [部署-deployment.md](部署-deployment.md) 第 16 节）。脱敏回归：手机号脱敏实现后 F01-F10 全量重跑 27/27 不受影响（2026-08-25）。

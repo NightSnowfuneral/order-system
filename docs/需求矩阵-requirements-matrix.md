@@ -309,7 +309,7 @@
 | after-sale-service | inventory-service RabbitMQ `after_sale.inventory_refund` | （RefundCompleted 同事务），库存回补（幂等） | F09 |
 
 > 所有对外 API 需要 Token 鉴权（gateway 层校验）；支付回调需签名验证；手机号等敏感字段脱敏展示。
-> 角色 / 权限 / 数据隔离详见 role-model.md、permission-model.md、data-isolation.md、role-api-matrix.md（角色与权限设计阶段产出）。
+> 角色 / 权限 / 数据隔离详见 角色模型-role-model.md、权限模型-permission-model.md、数据隔离-data-isolation.md、角色API矩阵-role-api-matrix.md（角色与权限设计阶段产出）。
 
 ---
 
@@ -317,7 +317,7 @@
 
 | 服务（库） | 数据表 | 关键字段（核心） | 对应验收 |
 |---|---|---|---|
-| gateway | `user`、`role`、`permission`、`user_role`、`role_permission` | RBAC 权限五表（user.merchant_id 区分买家/商家账号） | 7.3 安全，详见 permission-model.md |
+| gateway | `user`、`role`、`permission`、`user_role`、`role_permission` | RBAC 权限五表（user.merchant_id 区分买家/商家账号） | 7.3 安全，详见 权限模型-permission-model.md |
 | product-service | `category` | id、name、parent_id | 5.1 |
 | product-service | `spu` | id、name、category_id、status（上/下架） | 5.1 / F01 |
 | product-service | `sku` | id、spu_id、销售属性、price | 5.1 / F01 |
@@ -379,8 +379,8 @@ Docker 一键部署脚本（按总规则列为必须）、压测报告、线上 
 8. **支付失败可重试**：支付失败订单保持待支付，可再次发起支付。
 9. **分库分表不实现**：单表百万级规模下通过索引设计满足查询需求；演进方案在架构文档中说明（需求文档 12.3 为面试考察点，非实现要求）。
 10. **部署形态**：单机 Docker Compose 部署全部服务，本地一键启动。
-11. **管理员 = 商家高权限操作**：需求文档 5.2「库存盘点：管理员手动调整」未定义独立管理员角色，解读为 MERCHANT 角色执行库存调整（`inventory:adjust`），见 [role-model.md](role-model.md) 假设 #A1。
-12. **订单单一商家归属**：需求文档未定义店铺/跨店维度，订单仅归属一个商家（`order.merchant_id`），是 MERCHANT 数据隔离的前提，见 [data-isolation.md](data-isolation.md) 假设 #A2。
+11. **管理员 = 商家高权限操作**：需求文档 5.2「库存盘点：管理员手动调整」未定义独立管理员角色，解读为 MERCHANT 角色执行库存调整（`inventory:adjust`），见 [角色模型-role-model.md](角色模型-role-model.md) 假设 #A1。
+12. **订单单一商家归属**：需求文档未定义店铺/跨店维度，订单仅归属一个商家（`order.merchant_id`），是 MERCHANT 数据隔离的前提，见 [数据隔离-data-isolation.md](数据隔离-data-isolation.md) 假设 #A2。
 
 ---
 

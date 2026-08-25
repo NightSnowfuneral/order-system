@@ -1,8 +1,8 @@
 # 数据库设计（Database Design）
 
-> 来源：需求文档 + [requirements-matrix.md](requirements-matrix.md) + [architecture.md](architecture.md)
-> 阶段4产出：ORM 模型（services/*/app/models/）、Alembic 迁移（database/migrations/）、建库/seed 脚本（database/init/）、ER 图（[er-diagram.md](er-diagram.md)）
-> 阶段18 审计：已与实际 models + Alembic 迁移核对一致；3 处 model/迁移声明差异（A3 索引声明缺失 / A4 inventory outbox model 缺失 / A5 约束命名）见 [assumptions.md](assumptions.md)。
+> 来源：需求文档 + [需求矩阵-requirements-matrix.md](需求矩阵-requirements-matrix.md) + [架构-architecture.md](架构-architecture.md)
+> 阶段4产出：ORM 模型（services/*/app/models/）、Alembic 迁移（database/migrations/）、建库/seed 脚本（database/init/）、ER 图（[ER图-er-diagram.md](ER图-er-diagram.md)）
+> 阶段18 审计：已与实际 models + Alembic 迁移核对一致；3 处 model/迁移声明差异（A3 索引声明缺失 / A4 inventory outbox model 缺失 / A5 约束命名）见 [假设差异-assumptions.md](假设差异-assumptions.md)。
 > 日期：2026-08-20（阶段18 审计更新：2026-08-25）
 
 ---
@@ -43,7 +43,7 @@
 |---|---|---|---|
 | `users` | username、password_hash(BCrypt)、merchant_id(可空)、status | `uk username` | BUYER 与 MERCHANT 同表；MERCHANT 的 merchant_id=自身 id |
 | `roles` | code、name、description | `uk code` | BUYER / MERCHANT / SYSTEM |
-| `permissions` | code(`资源:动作`)、name、description | `uk code` | 27 个权限，见 [permission-model.md](permission-model.md) |
+| `permissions` | code(`资源:动作`)、name、description | `uk code` | 27 个权限，见 [权限模型-permission-model.md](权限模型-permission-model.md) |
 | `user_roles` | user_id、role_id | `uk_user_roles(user_id,role_id)`、FK→users/roles | 用户-角色 |
 | `role_permissions` | role_id、permission_id | `uk_role_permissions(role_id,permission_id)`、FK→roles/permissions | 角色-权限 |
 
@@ -126,7 +126,7 @@
 | `after_sale_items.order_item_no` → `order_db.order_items.item_no` | 订单明细号 |
 | `inventory_reservation.order_no` → `order_db.orders.order_no` | 预占归属 |
 
-**原因**：微服务各库独立部署/迁移，跨库外键会耦合 schema 变更并破坏服务边界；一致性由服务编排（REST + MQ Outbox）保证，见 [consistency.md](consistency.md)。
+**原因**：微服务各库独立部署/迁移，跨库外键会耦合 schema 变更并破坏服务边界；一致性由服务编排（REST + MQ Outbox）保证，见 [一致性-consistency.md](一致性-consistency.md)。
 
 ---
 
@@ -167,5 +167,5 @@ make db-test
 
 1. **服务只能访问自己的 schema**：连接串/账号按服务隔离，代码层不出现跨库表名。
 2. 金额计算在应用层用 `Decimal`（SQLAlchemy DECIMAL 返回），禁用 float 四舍五入。
-3. 库存一致性以 MySQL 为最终数据源：Redis 仅只读缓存/锁，不作一致性依据（[inventory-flow.md](inventory-flow.md)）。
+3. 库存一致性以 MySQL 为最终数据源：Redis 仅只读缓存/锁，不作一致性依据（[库存流程-inventory-flow.md](库存流程-inventory-flow.md)）。
 4. 时间统一 UTC：入库用 `utcnow()`（naive UTC），展示层再转本地时区。

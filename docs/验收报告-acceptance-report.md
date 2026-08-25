@@ -83,7 +83,7 @@
 | 服务健康 tests/test_services_health.py | ✅ PASS（8/8） |
 | 数据库集成 tests/test_database_integration.py | ✅ PASS（12/12） |
 | 事件一致性 C-8 e2e（tests/test_event_consistency.py） | ✅ PASS（4/4，六事件链路/幂等/重试 DLQ/Outbox 补发） |
-| 安全验收 AUTH01-AUTH10 | ✅ PASS（测试 + 审计覆盖，见 [security-acceptance-report.md](security-acceptance-report.md)） |
+| 安全验收 AUTH01-AUTH10 | ✅ PASS（测试 + 审计覆盖，见 [安全验收报告-security-acceptance-report.md](安全验收报告-security-acceptance-report.md)） |
 | 需求 5.5 售后完成（C-7） | ✅ 已实现验证（状态机/幂等/双事件，F09 4 用例覆盖） |
 
 **业务验收部分（F01-F10 + C-7/C-8 一致性）全部通过；部署与性能状态为 NOT READY（Linux 验收未执行 / P99 未达标），不影响 F01-F10 结论。**

@@ -2,7 +2,7 @@
 
 > 来源：需求文档 7.3 安全要求（简单 Token 机制）
 > 设计原则：轻量 RBAC，**不实现独立权限中心服务**；权限数据由 gateway 持有，JWT 下发
-> 配套：[role-model.md](role-model.md) / [data-isolation.md](data-isolation.md) / [role-api-matrix.md](role-api-matrix.md)
+> 配套：[角色模型-role-model.md](角色模型-role-model.md) / [数据隔离-data-isolation.md](数据隔离-data-isolation.md) / [角色API矩阵-role-api-matrix.md](角色API矩阵-role-api-matrix.md)
 > 阶段18 审计：已与实际实现核对一致——权限数据由 gateway_db RBAC 五表持有、JWT 下发（HS256），各服务路由依赖校验；34 项权限与 seed 装配一致。
 > 日期：2026-08-20（阶段18 审计更新：2026-08-25）
 
@@ -21,7 +21,7 @@
 - 权限五表存放在 **gateway 服务数据库**（认证鉴权归属网关，不新增 auth-service，避免复杂权限中心）。
 - 服务之间（order → inventory 等）不依赖五表，使用 **service_token** 内部调用。
 - 登录时由 gateway 查五表拼装 JWT（roles + permissions），业务服务只校验 JWT，不查权限表。
-- 业务服务的数据范围过滤（Data Scope）依据 JWT 中的 `user_id` / `merchant_id`，不查库（详见 [data-isolation.md](data-isolation.md)）。
+- 业务服务的数据范围过滤（Data Scope）依据 JWT 中的 `user_id` / `merchant_id`，不查库（详见 [数据隔离-data-isolation.md](数据隔离-data-isolation.md)）。
 
 ---
 
@@ -89,7 +89,7 @@
 
 **说明**：
 
-- `order:create` 等买家操作仅限**自己的数据**（Data Scope 过滤，见 [data-isolation.md](data-isolation.md)）。
+- `order:create` 等买家操作仅限**自己的数据**（Data Scope 过滤，见 [数据隔离-data-isolation.md](数据隔离-data-isolation.md)）。
 - `inventory:reserve / release / confirm` 为服务间内部操作权限，仅授予 SYSTEM（service_token 承载），不对外开放。
 - `payment:callback` 授予 SYSTEM：回调接口通过签名验证 + service_token 双重保障。
 - 定时任务（超时取消 F08、自动确认收货 P2）持有 `system:job`，经 service_token 调用 `/internal/**` 端点。
@@ -157,7 +157,7 @@ JWT 解析与验签
    ▼
 Permission Check
    │  4. 断言「请求所需权限 ⊆ 用户 permissions」
-   │     权限→端点映射表（见 role-api-matrix.md），不匹配 → 403
+   │     权限→端点映射表（见 角色API矩阵-role-api-matrix.md），不匹配 → 403
    ▼
 进入 Service（网关路由转发）
    │  5. 透传 user_id / merchant_id / roles / permissions（请求上下文）

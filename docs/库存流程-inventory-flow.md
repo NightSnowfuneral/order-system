@@ -1,8 +1,8 @@
 # 库存流程设计（Inventory Flow）
 
-> 依据：requirements-matrix.md 4.2 库存状态变化 + 5.2 库存管理 + F01/F02/F03/F04/F08/F09
+> 依据：需求矩阵-requirements-matrix.md 4.2 库存状态变化 + 5.2 库存管理 + F01/F02/F03/F04/F08/F09
 > 核心红线：**MySQL 为库存最终数据源**；原子 UPDATE 防超卖；所有变动写 inventory_log
-> 配套：architecture.md / order-flow.md / consistency.md
+> 配套：架构-architecture.md / 订单流程-order-flow.md / 一致性-consistency.md
 > 阶段18 审计：本流程设计已全部实现，并已与实际代码核对一致（原子 UPDATE 扣减防超卖/OCCUPY·RELEASE·CONFIRM·REFUND 流水/预留表幂等均相符）。
 > 日期：2026-08-20（阶段18 审计更新：2026-08-25）
 

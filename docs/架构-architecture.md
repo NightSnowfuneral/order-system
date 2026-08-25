@@ -1,9 +1,9 @@
 # 轻量微服务架构设计（Architecture）
 
-> 依据：docs/requirements-matrix.md（需求→功能→API→数据表→测试映射）
-> 配套文档：order-flow.md / inventory-flow.md / consistency.md / role-api-matrix.md
+> 依据：docs/需求矩阵-requirements-matrix.md（需求→功能→API→数据表→测试映射）
+> 配套文档：订单流程-order-flow.md / 库存流程-inventory-flow.md / 一致性-consistency.md / 角色API矩阵-role-api-matrix.md
 > 阶段18 审计：本设计已全部实现，并已与实际代码核对一致（服务划分/端口/RabbitMQ 队列/Docker Compose 均相符）。
-> 与原设计的两处实现差异已更新：①网关无登录签发接口（token 服务端签发，无注册/登录 HTTP 接口）；②服务间同步调用不再使用 service_token（实际以 SYSTEM 角色 JWT + require_permission(roles=["SYSTEM"]) 鉴权），见 docs/assumptions.md A1。
+> 与原设计的两处实现差异已更新：①网关无登录签发接口（token 服务端签发，无注册/登录 HTTP 接口）；②服务间同步调用不再使用 service_token（实际以 SYSTEM 角色 JWT + require_permission(roles=["SYSTEM"]) 鉴权），见 docs/假设差异-assumptions.md A1。
 > 日期：2026-08-20（阶段18 审计更新：2026-08-25）
 
 ---
@@ -127,7 +127,7 @@ graph TB
 1. **数据边界**：每个服务拥有独立数据库 schema，禁止跨服务直接访问数据库（含跨库 JOIN、跨库事务）。
 2. **通信边界**：服务间仅通过 REST API（service_token）+ RabbitMQ Event 通信。
 3. **业务边界**：状态机归属各自域——订单状态由 order-service 独占变更；库存字段由 inventory-service 独占变更；支付状态由 payment-service 独占变更；售后状态由 after-sale-service 独占变更。任何服务不得直接改其他服务的状态。
-4. **角色边界**：对外 API 权限校验在 gateway；数据隔离过滤在各业务服务 Repository 层（见 data-isolation.md）。
+4. **角色边界**：对外 API 权限校验在 gateway；数据隔离过滤在各业务服务 Repository 层（见 数据隔离-data-isolation.md）。
 5. **不新增服务**：不建独立认证中心（RBAC 五表在 gateway 库）、不建独立调度中心（定时任务内嵌 order-service）、不建独立通知服务。
 
 ---
@@ -171,7 +171,7 @@ RefundCompleted→after_sale_no）、`trace_id`（继承请求 X-Request-ID，�
 
 - 用户可感知结果的写操作（下单预占 F01-F03、取消释放 F04、支付通知 F05、发货建单 F06、退款 F09）采用**同步 REST + 幂等键**，失败时由调用方 outbox 事件兜底重试；
 - 纯后台最终一致操作（发货后库存确认、退款完成后的订单状态与库存回补）采用 **Outbox + RabbitMQ 异步事件**；
-- 事件至少一次投递（at-least-once），消费端按 event_id 幂等去重（Redis 键成功后写 + 业务状态机/唯一约束兜底，见 consistency.md）；
+- 事件至少一次投递（at-least-once），消费端按 event_id 幂等去重（Redis 键成功后写 + 业务状态机/唯一约束兜底，见 一致性-consistency.md）；
 - MQ 消费者属于 SYSTEM 内部能力（`system:mq` 权限），普通 BUYER/MERCHANT 不能伪造系统事件。
 
 ---
@@ -212,7 +212,7 @@ RefundCompleted→after_sale_no）、`trace_id`（继承请求 X-Request-ID，�
 
 ## 六、幂等机制（总纲）
 
-三类幂等保障，详见 [consistency.md](consistency.md)：
+三类幂等保障，详见 [一致性-consistency.md](一致性-consistency.md)：
 
 1. **状态机守卫幂等**：订单/支付/售后状态迁移只允许合法迁移，重复操作命中守卫直接返回已处理结果。
 2. **DB 唯一约束幂等**：inventory_log 业务键唯一、outbox_events.event_id 唯一、payment 单号唯一、payment_refunds.after_sale_no 唯一。
@@ -262,7 +262,7 @@ flowchart LR
 1. 业务表 + outbox 同事务写入 → 不丢事件；
 2. relay 轮询发布，publisher confirm 确认后才置 SENT → 不假发；
 3. 发布失败指数退避重试，长期失败人工告警；
-4. 消费端 manual ack + 幂等消费（见 consistency.md）→ 事件不重不丢。
+4. 消费端 manual ack + 幂等消费（见 一致性-consistency.md）→ 事件不重不丢。
 
 ---
 
@@ -287,10 +287,10 @@ flowchart LR
 
 | 状态机 | 归属服务 | 详情文档 |
 |---|---|---|
-| 订单状态机（7 态） | order-service | [order-flow.md](order-flow.md) 第一节 |
-| 库存操作流（5 操作） | inventory-service | [inventory-flow.md](inventory-flow.md) 第二节 |
-| 支付状态机（4 态） | payment-service | [consistency.md](consistency.md) 第五节 |
-| 售后状态机（6 态） | after-sale-service | [consistency.md](consistency.md) 第六节 |
+| 订单状态机（7 态） | order-service | [订单流程-order-flow.md](订单流程-order-flow.md) 第一节 |
+| 库存操作流（5 操作） | inventory-service | [库存流程-inventory-flow.md](库存流程-inventory-flow.md) 第二节 |
+| 支付状态机（4 态） | payment-service | [一致性-consistency.md](一致性-consistency.md) 第五节 |
+| 售后状态机（6 态） | after-sale-service | [一致性-consistency.md](一致性-consistency.md) 第六节 |
 
 共同约束：状态迁移由 Domain 层校验、Application 编排、status_log 记录（时间/操作人/备注）；**禁止任何代码直接 UPDATE 状态字段**（阶段0 规则）。
 
@@ -311,7 +311,7 @@ flowchart LR
 | **F09 售后退款** | after-sale 申请→审核→order /refunding→payment refund→双事件（RefundCompleted / after_sale.inventory_refund）→order CLOSED + inventory 回补 | REST + MQ | 退款幂等（after_sale_no）；/refunding 与事件消费幂等；按售后类型回补（release/refund） |
 | **F10 订单查询** | gateway→order | REST | 数据隔离过滤（buyer_id/merchant_id）；分页 + 状态索引 |
 
-每项验收对应「单元测试 + 集成测试 + 并发测试」映射详见 requirements-matrix.md 第三、十章。
+每项验收对应「单元测试 + 集成测试 + 并发测试」映射详见 需求矩阵-requirements-matrix.md 第三、十章。
 
 ---
 

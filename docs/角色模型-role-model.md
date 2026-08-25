@@ -1,7 +1,7 @@
 # 业务角色模型（Role Model）
 
 > 来源：需求文档第三章「业务角色」+ 第五章功能清单
-> 本阶段产出物之一；与 [permission-model.md](permission-model.md)、[data-isolation.md](data-isolation.md)、[role-api-matrix.md](role-api-matrix.md) 配套使用
+> 本阶段产出物之一；与 [权限模型-permission-model.md](权限模型-permission-model.md)、[数据隔离-data-isolation.md](数据隔离-data-isolation.md)、[角色API矩阵-role-api-matrix.md](角色API矩阵-role-api-matrix.md) 配套使用
 > 阶段18 审计：已与实际角色装配核对一致（BUYER 11 权限 / MERCHANT 9 / SYSTEM 15，seed 装配见 database/init/02-seed-data.sql）。
 > 日期：2026-08-20（阶段18 审计更新：2026-08-25）
 
@@ -82,7 +82,7 @@ C 端购买用户。
 2. 避免引入平台管理员/超管体系（需求文档未要求）；
 3. 盘点动作必须记录 inventory_log 操作日志（操作人 = 当前 MERCHANT 用户），满足「需记录操作日志」要求。
 
-**影响**：`inventory:adjust` 权限只分配给 MERCHANT；权限矩阵、数据隔离规则均按此执行。此假设同步记录于 [requirements-matrix.md](requirements-matrix.md) 简化假设。
+**影响**：`inventory:adjust` 权限只分配给 MERCHANT；权限矩阵、数据隔离规则均按此执行。此假设同步记录于 [需求矩阵-requirements-matrix.md](需求矩阵-requirements-matrix.md) 简化假设。
 
 ---
 
@@ -123,8 +123,8 @@ C 端购买用户。
 | BUYER / MERCHANT | `user` | 用户 JWT（登录后签发） | 携带 user_id、roles、permissions、merchant_id |
 | SYSTEM | `service` | service_token（服务间/定时任务） | 禁止普通用户 JWT 访问内部端点 |
 
-详见 [permission-model.md](permission-model.md) 第五章（JWT 设计）。
+详见 [权限模型-permission-model.md](权限模型-permission-model.md) 第五章（JWT 设计）。
 
 ---
 
-*角色模型定义完毕。权限模型见 [permission-model.md](permission-model.md)。*
+*角色模型定义完毕。权限模型见 [权限模型-permission-model.md](权限模型-permission-model.md)。*

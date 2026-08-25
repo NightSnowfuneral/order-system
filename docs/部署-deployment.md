@@ -40,7 +40,7 @@
 - **操作系统**：Windows 10 19045（本机验证环境）/ macOS / Linux 均可（Docker Desktop 或 Docker Engine）。
 - **端口**：8000-8006（业务）、3307（MySQL）、6379（Redis）、5672/15672（RabbitMQ）需可对外监听。
 - **镜像**：首次启动需拉取 `mysql:8.0`、`redis:7-alpine`、`rabbitmq:3-management-alpine`、`python:3.12-slim`。
-- **CPU/内存**：项目未声明明确基准，未编造。单机验证环境可运行全部 10 个容器；性能基准见 [docs/performance-report.md](performance-report.md)（当前 NOT READY）。
+- **CPU/内存**：项目未声明明确基准，未编造。单机验证环境可运行全部 10 个容器；性能基准见 [docs/性能报告-performance-report.md](性能报告-performance-report.md)（当前 NOT READY）。
 
 ## 3. 环境变量
 

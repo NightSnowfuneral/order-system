@@ -89,13 +89,13 @@ docker compose ps           # 预期全部 Up (healthy)，migrate 为 Exited (0)
 
 - 数据持久化：`mysql-data` / `redis-data` / `rabbitmq-data` 命名卷（`docker compose down` 不删数据；`down -v` 才清空）。
 - 停止：`docker compose down`。
-- 完整部署/排障文档：`docs/deployment.md`。
+- 完整部署/排障文档：`docs/部署-deployment.md`。
 
 ## 8. Swagger 地址
 
 - Gateway 聚合入口：`http://localhost:8000/docs`（/openapi.json）
 - 各服务直连（容器内部/测试）：`http://localhost:8001/docs` ~ `http://localhost:8006/docs`
-- API 说明（权限矩阵）：`docs/api.md`
+- API 说明（权限矩阵）：`docs/API文档-api.md`
 
 ## 9. 测试命令
 
@@ -134,24 +134,24 @@ pytest tests/performance/ -v
 **验收结论与其它状态（如实说明）**：
 - 测试全量：acceptance 27/27 + health 8/8 + DB 集成 12/12 + 事件一致性 4/4 + **安全（手机号脱敏）9/9 = 60/60 PASS**（Windows 开发环境，2026-08-25）。
 - **DEPLOYMENT ACCEPTANCE: NOT READY**（Linux 正式部署验收未执行）。
-- **PERFORMANCE ACCEPTANCE: NOT READY**（订单创建 P99 实测 4~60s，目标 <500ms；详见 `docs/performance-report.md`）。
-- 安全验收 AUTH01-AUTH10 + **PHONE-MASKING**（手机号脱敏）全部有实际覆盖并通过：`docs/security-acceptance-report.md`。
-- 交付物审计与风险项：`docs/final-delivery-checklist.md`；差异记录：`docs/assumptions.md`。
+- **PERFORMANCE ACCEPTANCE: NOT READY**（订单创建 P99 实测 4~60s，目标 <500ms；详见 `docs/性能报告-performance-report.md`）。
+- 安全验收 AUTH01-AUTH10 + **PHONE-MASKING**（手机号脱敏）全部有实际覆盖并通过：`docs/安全验收报告-security-acceptance-report.md`。
+- 交付物审计与风险项：`docs/最终交付清单-final-delivery-checklist.md`；差异记录：`docs/假设差异-assumptions.md`。
 
 ## 文档索引
 
 | 文档 | 内容 |
 |---|---|
-| [docs/architecture.md](docs/architecture.md) | 系统架构 |
-| [docs/database.md](docs/database.md) / [docs/er-diagram.md](docs/er-diagram.md) | 数据库设计与 ER 图 |
-| [docs/order-flow.md](docs/order-flow.md) / [docs/inventory-flow.md](docs/inventory-flow.md) / [docs/payment-flow.md](docs/payment-flow.md) / [docs/logistics-flow.md](docs/logistics-flow.md) / [docs/after-sale-flow.md](docs/after-sale-flow.md) | 核心流程 |
-| [docs/consistency.md](docs/consistency.md) | 最终一致性（Outbox/MQ/DLQ/幂等） |
-| [docs/permission-model.md](docs/permission-model.md) / [docs/role-model.md](docs/role-model.md) / [docs/data-isolation.md](docs/data-isolation.md) / [docs/role-api-matrix.md](docs/role-api-matrix.md) | 角色权限与数据隔离 |
-| [docs/api.md](docs/api.md) | API 文档（与实际 OpenAPI 一致） |
-| [docs/deployment.md](docs/deployment.md) | 部署文档 |
-| [docs/testing.md](docs/testing.md) | 测试文档 |
-| [docs/performance-report.md](docs/performance-report.md) | 性能报告 |
-| [docs/acceptance-report.md](docs/acceptance-report.md) | 业务验收报告 |
-| [docs/security-acceptance-report.md](docs/security-acceptance-report.md) | 安全验收报告（AUTH01-AUTH10） |
-| [docs/assumptions.md](docs/assumptions.md) | 假设与差异记录 |
-| [docs/final-delivery-checklist.md](docs/final-delivery-checklist.md) | 最终交付清单与审计结论 |
+| [docs/架构-architecture.md](docs/架构-architecture.md) | 系统架构 |
+| [docs/数据库-database.md](docs/数据库-database.md) / [docs/ER图-er-diagram.md](docs/ER图-er-diagram.md) | 数据库设计与 ER 图 |
+| [docs/订单流程-order-flow.md](docs/订单流程-order-flow.md) / [docs/库存流程-inventory-flow.md](docs/库存流程-inventory-flow.md) / [docs/支付流程-payment-flow.md](docs/支付流程-payment-flow.md) / [docs/物流流程-logistics-flow.md](docs/物流流程-logistics-flow.md) / [docs/售后流程-after-sale-flow.md](docs/售后流程-after-sale-flow.md) | 核心流程 |
+| [docs/一致性-consistency.md](docs/一致性-consistency.md) | 最终一致性（Outbox/MQ/DLQ/幂等） |
+| [docs/权限模型-permission-model.md](docs/权限模型-permission-model.md) / [docs/角色模型-role-model.md](docs/角色模型-role-model.md) / [docs/数据隔离-data-isolation.md](docs/数据隔离-data-isolation.md) / [docs/角色API矩阵-role-api-matrix.md](docs/角色API矩阵-role-api-matrix.md) | 角色权限与数据隔离 |
+| [docs/API文档-api.md](docs/API文档-api.md) | API 文档（与实际 OpenAPI 一致） |
+| [docs/部署-deployment.md](docs/部署-deployment.md) | 部署文档 |
+| [docs/测试-testing.md](docs/测试-testing.md) | 测试文档 |
+| [docs/性能报告-performance-report.md](docs/性能报告-performance-report.md) | 性能报告 |
+| [docs/验收报告-acceptance-report.md](docs/验收报告-acceptance-report.md) | 业务验收报告 |
+| [docs/安全验收报告-security-acceptance-report.md](docs/安全验收报告-security-acceptance-report.md) | 安全验收报告（AUTH01-AUTH10） |
+| [docs/假设差异-assumptions.md](docs/假设差异-assumptions.md) | 假设与差异记录 |
+| [docs/最终交付清单-final-delivery-checklist.md](docs/最终交付清单-final-delivery-checklist.md) | 最终交付清单与审计结论 |

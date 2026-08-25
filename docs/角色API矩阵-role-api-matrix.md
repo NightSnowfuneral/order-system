@@ -1,9 +1,9 @@
 # 角色 - API 权限矩阵（Role-API Matrix）
 
 > 格式：角色 | 功能 | API | 权限 | 数据范围
-> 配套：[role-model.md](role-model.md) / [permission-model.md](permission-model.md) / [data-isolation.md](data-isolation.md)
+> 配套：[角色模型-role-model.md](角色模型-role-model.md) / [权限模型-permission-model.md](权限模型-permission-model.md) / [数据隔离-data-isolation.md](数据隔离-data-isolation.md)
 > 本矩阵为权限校验（网关 Permission Check）与数据隔离（服务层 Data Scope）的唯一依据
-> 阶段18 审计：已与实际端点权限核对一致（BUYER 11 / MERCHANT 9 / SYSTEM 15，34 项权限）；权限校验实际位于各服务路由依赖（require_permission / require_any_permission），网关仅透传（见 [api.md](api.md)）。
+> 阶段18 审计：已与实际端点权限核对一致（BUYER 11 / MERCHANT 9 / SYSTEM 15，34 项权限）；权限校验实际位于各服务路由依赖（require_permission / require_any_permission），网关仅透传（见 [API文档-api.md](API文档-api.md)）。
 > 日期：2026-08-20（阶段18 审计更新：2026-08-25）
 
 ---
