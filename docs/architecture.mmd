@@ -1,0 +1,197 @@
+%% =====================================================================
+%% 电商订单履约系统 - Mermaid 架构图汇总
+%% 渲染方式: mermaid-cli / VSCode Mermaid 插件 / Typora / mermaid.live
+%% 与 docs/architecture.md、order-flow.md、inventory-flow.md、consistency.md 配套
+%% =====================================================================
+
+%% ---------- 图 1：系统架构总览 ----------
+graph TB
+    subgraph Clients["客户端层"]
+        U["买家/商家用户<br/>curl / Postman"]
+        T["定时任务容器<br/>超时取消 / 自动确认收货"]
+    end
+
+    subgraph Edge["网关层"]
+        GW["gateway :8000<br/>JWT 验签 / RBAC 权限校验<br/>路由转发 / 登录签发"]
+    end
+
+    subgraph Services["业务服务层（每服务独立库 + 独立 Alembic 迁移）"]
+        PS["product-service :8001<br/>category / spu / sku"]
+        IS["inventory-service :8002<br/>inventory / inventory_log"]
+        OS["order-service :8003<br/>order / order_item / order_status_log<br/>outbox_event"]
+        PYS["payment-service :8004<br/>payment / outbox_event"]
+        LS["logistics-service :8005<br/>logistics_shipment"]
+        AS["after-sale-service :8006<br/>after_sale / after_sale_log<br/>outbox_event"]
+    end
+
+    subgraph Infra["基础设施"]
+        MYSQL[("MySQL 8.x<br/>7 个独立 schema")]
+        REDIS[("Redis 7<br/>读缓存 / 分布式锁 / 幂等辅助")]
+        MQ[("RabbitMQ<br/>事件总线 / 延迟队列")]
+    end
+
+    U -->|"HTTP + JWT(user)"| GW
+    T -->|"HTTP + service_token"| OS
+
+    GW -->|路由| PS
+    GW -->|路由| OS
+    GW -->|路由| PYS
+    GW -->|路由| AS
+    GW -->|路由| IS
+    GW -->|路由| LS
+
+    OS -->|"REST 校验商品"| PS
+    OS -->|"REST occupy/release(幂等)"| IS
+    OS -->|"REST 创建物流单(幂等)"| LS
+    PYS -->|"REST notify-payment(幂等)"| OS
+    AS -->|"REST 订单进入退款中(幂等)"| OS
+    AS -->|"REST 执行退款(幂等)"| PYS
+
+    PS -.-> MYSQL
+    IS -.-> MYSQL
+    OS -.-> MYSQL
+    PYS -.-> MYSQL
+    LS -.-> MYSQL
+    AS -.-> MYSQL
+
+    PS -.->|"商品详情缓存"| REDIS
+    IS -.->|"库存读缓存 / 锁"| REDIS
+    OS -.->|"锁 / 幂等辅助"| REDIS
+
+    OS -.->|"Outbox relay 发布"| MQ
+    PYS -.->|"Outbox relay 发布"| MQ
+    AS -.->|"Outbox relay 发布"| MQ
+    MQ -.->|"消费确认+幂等"| OS
+    MQ -.->|"消费确认+幂等"| IS
+    MQ -.->|"消费确认+幂等"| PYS
+    MQ -.->|"消费确认+幂等"| AS
+
+%% ---------- 图 2：订单状态机 ----------
+stateDiagram-v2
+    [*] --> PENDING_PAYMENT : 创建订单
+    PENDING_PAYMENT --> PENDING_SHIPMENT : 支付回调成功(幂等)
+    PENDING_PAYMENT --> CANCELLED : 买家取消 / 超时30分钟
+    PENDING_SHIPMENT --> SHIPPED : 商家发货
+    PENDING_SHIPMENT --> REFUNDING : 仅退款执行退款(内部 /refunding)
+    SHIPPED --> COMPLETED : 买家确认收货 / 7天自动确认
+    SHIPPED --> REFUNDING : 退货退款收货后执行退款(内部 /refunding)
+    COMPLETED --> REFUNDING : 退货退款收货后执行退款(内部 /refunding)
+    REFUNDING --> CLOSED : 消费 after_sale.refunded(幂等)
+    CANCELLED --> [*]
+    CLOSED --> [*]
+
+%% ---------- 图 3：库存操作流 ----------
+stateDiagram-v2
+    [*] --> AVAILABLE : 上架/盘点入库存
+    state "可售 available" as AVAILABLE
+    state "锁定 locked" as LOCKED
+    state "已售 sold" as SOLD
+    AVAILABLE --> LOCKED : occupy 预占(原子条件 available>=qty)
+    LOCKED --> AVAILABLE : release 释放(取消/超时/仅退款)
+    LOCKED --> SOLD : confirm 扣减确认(发货)
+    SOLD --> AVAILABLE : refund 回补(退货退款)
+    AVAILABLE --> AVAILABLE : adjust 盘点(仅MERCHANT)
+
+%% ---------- 图 4：支付状态机 ----------
+stateDiagram-v2
+    [*] --> PENDING : 发起支付
+    PENDING --> SUCCESS : 模拟支付成功(可指定)
+    PENDING --> FAILED : 模拟支付失败(可指定，订单保持待支付)
+    SUCCESS --> REFUNDED : 售后退款(幂等)
+    FAILED --> [*]
+    REFUNDED --> [*]
+
+%% ---------- 图 5：售后状态机 ----------
+stateDiagram-v2
+    [*] --> PENDING_REVIEW : 申请售后
+    PENDING_REVIEW --> REVIEW_REJECTED : 商家拒绝(终态)
+    PENDING_REVIEW --> REVIEW_PASSED : 商家同意
+    REVIEW_PASSED --> RETURN_SHIPPED : 填写退货物流(仅退货退款)
+    REVIEW_PASSED --> REFUNDING : 仅退款直接进入退款
+    RETURN_SHIPPED --> REFUNDING : 商家确认收到退货
+    REFUNDING --> COMPLETED : 退款完成(幂等)
+    COMPLETED --> [*]
+    REVIEW_REJECTED --> [*]
+
+%% ---------- 图 6：Outbox 可靠发布 ----------
+flowchart LR
+    A["业务操作<br/>本地事务"] --> B[("业务表")]
+    A --> C[("outbox_event<br/>同一事务写入")]
+    C --> D["Outbox relay 定时任务<br/>轮询 PENDING"]
+    D --> E{"发布到 RabbitMQ<br/>publisher confirm"}
+    E -->|"ack"| F["标记 SENT"]
+    E -->|"nack/超时"| G["retry_count++<br/>指数退避重试"]
+
+%% ---------- 图 7：下单时序 ----------
+sequenceDiagram
+    autonumber
+    participant B as BUYER
+    participant G as gateway
+    participant O as order-service
+    participant P as product-service
+    participant I as inventory-service
+    B->>G: POST /api/v1/orders {client_request_id, items...}
+    G->>G: JWT 校验 + order:create
+    G->>O: 转发
+    O->>O: 幂等检查 client_request_id
+    O->>P: 商品校验(状态/价格)
+    O->>I: occupy 预占(幂等键 order_no+sku)
+    I->>I: 原子 UPDATE available>=qty
+    alt 库存不足(F02)
+        I-->>O: INSUFFICIENT_INVENTORY
+        O-->>B: 409 明确错误
+    else 成功
+        O->>O: 本地事务 order + status_log(PENDING_PAYMENT)
+        Note over O,I: 落库失败 → 补偿 release(幂等)
+        O-->>B: 201 订单号
+    end
+
+%% ---------- 图 8：支付回调时序 ----------
+sequenceDiagram
+    autonumber
+    participant PY as payment-service
+    participant O as order-service
+    participant Q as RabbitMQ
+    PY->>PY: 验签(HMAC) + 幂等(payment_no)
+    PY->>PY: 本地事务 payment→SUCCESS + outbox
+    PY->>O: notify-payment(同步 REST, 幂等键 payment_no)
+    O->>O: 状态机 PENDING_PAYMENT→PENDING_SHIPMENT
+    alt 同步失败
+        Q->>O: 消费 payment.payment_notified 兜底重试
+    end
+
+%% ---------- 图 9：超时取消时序 ----------
+sequenceDiagram
+    autonumber
+    participant S as 调度
+    participant O as order-service
+    participant I as inventory-service
+    S->>O: /internal/orders/cancel-expired (service_token)
+    O->>O: Redis 锁防重入
+    loop 每笔过期订单
+        O->>O: 状态机守卫(仅 PENDING_PAYMENT)
+        O->>I: release(幂等)
+        O->>O: status→CANCELLED + status_log
+    end
+
+%% ---------- 图 10：售后退款时序 ----------
+sequenceDiagram
+    autonumber
+    participant A as after-sale-service
+    participant PY as payment-service
+    participant Q as RabbitMQ
+    participant O as order-service
+    participant I as inventory-service
+    alt 驳回(必须填原因)
+        A->>A: REVIEW_REJECTED(终态, 可重新申请)
+    else 同意
+        A->>A: REVIEW_PASSED(+log)
+        Note over A: 仅退款: 审核通过后立即执行退款<br/>退货退款: 买家 return-ship → RETURN_SHIPPED<br/>→ 商家 confirm-refund(确认收货)后才执行
+        A->>O: /internal/orders/{order_no}/refunding(幂等)
+        O->>O: 订单→REFUNDING(+status_log)
+        A->>PY: refund(幂等键 after_sale_no)
+        PY->>PY: payment→REFUNDED(payment_refunds 记录, 超额 409)
+        A->>A: after_sale→COMPLETED + outbox(after_sale.refunded + after_sale.inventory_refund)
+        Q->>O: 消费 after_sale.refunded → order REFUNDING→CLOSED
+        Q->>I: 消费 after_sale.inventory_refund → 库存回补(仅退 release / 退返 refund)
+    end

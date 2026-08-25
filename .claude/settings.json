@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(file /e/dianshag/database/migrations/versions/*.sql)",
+      "Bash(/e/dianshag/.venv/Scripts/python.exe -c ' *)",
+      "Bash(/e/dianshag/.venv/Scripts/python.exe -m alembic upgrade head)",
+      "Bash(sed -i 's/from shared.exceptions import \\(/from shared.exceptions import \\(/; s/    InternalError,/    InternalServerError,/' app/application/inventory_service.py)",
+      "Bash(sed -i 's/raise InternalError\\(/raise InternalServerError\\(/' app/application/inventory_service.py)",
+      "Bash(/e/dianshag/.venv/Scripts/python.exe -m pytest tests/test_inventory_api.py::test_occupy_success -q)",
+      "Bash(/e/dianshag/.venv/Scripts/python.exe -c \"import httpx; print\\('httpx', httpx.__version__\\)\")",
+      "Bash(/e/dianshag/.venv/Scripts/python.exe -m pytest tests/ -q)",
+      "Bash(JWT_SECRET=x DB_URL=mysql+pymysql://root:root123@127.0.0.1:3307/order_db?charset=utf8mb4 /e/dianshag/.venv/Scripts/python.exe -c ' *)"
+    ]
+  }
+}

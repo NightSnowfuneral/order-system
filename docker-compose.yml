@@ -1,0 +1,345 @@
+# 电商订单履约系统 - Docker Compose 一键启动
+# 用法：
+#   1) cp .env.example .env        （可选，默认值可直接启动）
+#   2) docker compose up -d --build
+# 说明：
+#   - 构建 context 为项目根目录，使 shared/ 公共包可被各服务镜像安装
+#   - 业务服务全部通过内部网络以服务名互访（禁止 localhost）
+#   - 一次性 migrate 服务负责 Alembic 迁移（7 schema）+ seed 数据（幂等）
+#   - 全部敏感配置经环境变量注入（.env / compose environment），不写死在代码与镜像
+name: ecommerce-order
+
+networks:
+  ecommerce-net:
+    driver: bridge
+
+services:
+  # ======================== 基础设施 ========================
+  mysql:
+    image: mysql:8.0
+    container_name: order-mysql
+    hostname: order-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+      TZ: Asia/Shanghai
+    ports:
+      # 宿主机 3306 被本机其它进程占用（com.docker.backend 等），映射到 3307
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 数据库初始化脚本：仅建库（建表由 Alembic 迁移执行；seed 由 migrate 服务在迁移后执行）
+      - ./database/init/01-create-databases.sql:/docker-entrypoint-initdb.d/01-create-databases.sql:ro
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - ecommerce-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: order-redis
+    hostname: order-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-net
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: order-rabbitmq
+    # 固定 hostname：RabbitMQ Mnesia 节点数据按 hostname 隔离，hostname 漂移
+    # 会导致容器重建后 durable 队列/交换机"丢失"（数据孤岛在旧节点目录）。
+    # 固定 hostname 后节点名稳定（rabbit@order-rabbitmq），重建自动恢复。
+    hostname: order-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-app}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-app123}
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 20s
+      retries: 5
+      start_period: 30s
+    networks:
+      - ecommerce-net
+
+  # ======================== 一次性初始化（Alembic 迁移 + seed） ========================
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/migrate/Dockerfile
+    container_name: order-migrate
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+      # env.py 依赖 ROOT=parents[3]=项目根（/workspace）下 services/<svc> 与 shared 包；
+      # shared 已 pip 安装进 site-packages（依赖完整），app.models 由挂载提供
+    volumes:
+      - ./database/migrations:/workspace/database/migrations:ro
+      - ./database/init:/init:ro
+      - ./services:/workspace/services:ro
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: "no"
+    networks:
+      - ecommerce-net
+
+  # ======================== 业务服务 ========================
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: order-gateway
+    environment:
+      APP_NAME: gateway
+      ENV: ${ENV:-dev}
+      LOG_LEVEL: INFO
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      # 网关转发目标（内部网络服务名）
+      PRODUCT_SERVICE_URL: http://product-service:8001
+      INVENTORY_SERVICE_URL: http://inventory-service:8002
+      ORDER_SERVICE_URL: http://order-service:8003
+      PAYMENT_SERVICE_URL: http://payment-service:8004
+      LOGISTICS_SERVICE_URL: http://logistics-service:8005
+      AFTER_SALE_SERVICE_URL: http://after-sale-service:8006
+    ports:
+      - "8000:8000"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-net
+
+  product-service:
+    build:
+      context: .
+      dockerfile: services/product-service/Dockerfile
+    container_name: order-product
+    environment:
+      APP_NAME: product-service
+      ENV: ${ENV:-dev}
+      LOG_LEVEL: INFO
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      DB_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD:-root123}@mysql:3306/product_db?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-app}:${RABBITMQ_DEFAULT_PASS:-app123}@rabbitmq:5672/%2F
+    ports:
+      - "8001:8001"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8001/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-net
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: services/inventory-service/Dockerfile
+    container_name: order-inventory
+    environment:
+      APP_NAME: inventory-service
+      ENV: ${ENV:-dev}
+      LOG_LEVEL: INFO
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      DB_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD:-root123}@mysql:3306/inventory_db?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-app}:${RABBITMQ_DEFAULT_PASS:-app123}@rabbitmq:5672/%2F
+    ports:
+      - "8002:8002"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8002/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-net
+
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    container_name: order-order
+    environment:
+      APP_NAME: order-service
+      ENV: ${ENV:-dev}
+      LOG_LEVEL: INFO
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      DB_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD:-root123}@mysql:3306/order_db?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-app}:${RABBITMQ_DEFAULT_PASS:-app123}@rabbitmq:5672/%2F
+      # 下游服务地址（容器内部网络，禁止 localhost）
+      PRODUCT_SERVICE_URL: http://product-service:8001
+      INVENTORY_SERVICE_URL: http://inventory-service:8002
+      LOGISTICS_SERVICE_URL: http://logistics-service:8005
+    ports:
+      - "8003:8003"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8003/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-net
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    container_name: order-payment
+    environment:
+      APP_NAME: payment-service
+      ENV: ${ENV:-dev}
+      LOG_LEVEL: INFO
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      DB_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD:-root123}@mysql:3306/payment_db?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-app}:${RABBITMQ_DEFAULT_PASS:-app123}@rabbitmq:5672/%2F
+      # 下游服务地址
+      ORDER_SERVICE_URL: http://order-service:8003
+      CALLBACK_SIGN_SECRET: ${PAYMENT_SIGN_SECRET:-dev-callback-sign-secret}
+    ports:
+      - "8004:8004"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8004/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-net
+
+  logistics-service:
+    build:
+      context: .
+      dockerfile: services/logistics-service/Dockerfile
+    container_name: order-logistics
+    environment:
+      APP_NAME: logistics-service
+      ENV: ${ENV:-dev}
+      LOG_LEVEL: INFO
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      DB_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD:-root123}@mysql:3306/logistics_db?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-app}:${RABBITMQ_DEFAULT_PASS:-app123}@rabbitmq:5672/%2F
+      # 下游服务地址
+      ORDER_SERVICE_URL: http://order-service:8003
+    ports:
+      - "8005:8005"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8005/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-net
+
+  after-sale-service:
+    build:
+      context: .
+      dockerfile: services/after-sale-service/Dockerfile
+    container_name: order-after-sale
+    environment:
+      APP_NAME: after-sale-service
+      ENV: ${ENV:-dev}
+      LOG_LEVEL: INFO
+      SERVICE_TOKEN: ${SERVICE_TOKEN:-dev-service-token}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
+      DB_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD:-root123}@mysql:3306/after_sale_db?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-app}:${RABBITMQ_DEFAULT_PASS:-app123}@rabbitmq:5672/%2F
+      # 下游服务地址
+      ORDER_SERVICE_URL: http://order-service:8003
+      PAYMENT_SERVICE_URL: http://payment-service:8004
+    ports:
+      - "8006:8006"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8006/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ecommerce-net
+
+volumes:
+  mysql-data:
+  redis-data:
+  rabbitmq-data:

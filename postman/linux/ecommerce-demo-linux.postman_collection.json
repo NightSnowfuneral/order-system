@@ -1,0 +1,288 @@
+{
+  "info": {
+    "_postman_id": "118b4156cf66489d9ba7b070b7ad8e28",
+    "name": "ecommerce-demo-linux",
+    "description": "Linux 部署演示流程（数据来自 database/demo/01-demo-data.sql；token 无过期；base_url 改为服务器地址）",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "① 创建订单",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}:8003/api/v1/orders"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"client_request_id\": \"pm-linux-1\", \"items\": [{\"sku_id\": 4, \"quantity\": 2}], \"receiver_name\": \"李四\", \"receiver_phone\": \"13912345678\", \"receiver_address\": \"北京市朝阳区演示路 88 号\"}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{buyer_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const d = pm.response.json();",
+              "if (d.code === 0) { pm.environment.set(\"order_no\", d.data.order_no); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "② 发起支付",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}:8004/api/v1/payments"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"order_no\": \"{{order_no}}\", \"method\": \"alipay\", \"amount\": \"158.00\"}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{buyer_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const d = pm.response.json();",
+              "if (d.code === 0) { pm.environment.set(\"payment_no\", d.data.payment_no); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "③ 支付回调（SYSTEM）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}:8004/api/v1/payments/callback"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"callback_id\": \"{{cb_id}}\", \"payment_no\": \"{{payment_no}}\", \"trade_no\": \"{{cb_trade_no}}\", \"amount\": \"158.00\", \"result\": \"SUCCESS\", \"timestamp\": \"{{cb_ts}}\", \"sign\": \"{{cb_sign}}\"}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{system_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const ts = Math.floor(Date.now()/1000);",
+              "const trade_no = \"trade-\" + Date.now();",
+              "const canonical = `${pm.environment.get(\"payment_no\")}|${trade_no}|158.00|SUCCESS|${ts}`;",
+              "pm.environment.set(\"cb_id\", \"cb-\" + Date.now());",
+              "pm.environment.set(\"cb_trade_no\", trade_no);",
+              "pm.environment.set(\"cb_ts\", String(ts));",
+              "pm.environment.set(\"cb_sign\", CryptoJS.HmacSHA256(canonical, \"dev-callback-sign-secret\").toString(CryptoJS.enc.Hex));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "④ 商家发货",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}:8003/api/v1/orders/{{order_no}}/ship"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"carrier\": \"顺丰速运\", \"tracking_no\": \"SF-LINUX-001\"}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{merchant_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "⑤ 确认收货",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}:8003/api/v1/orders/{{order_no}}/confirm"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{buyer_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "⑥ 查询订单（验证脱敏）",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}:8003/api/v1/orders/{{order_no}}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{buyer_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "⑦ 申请售后（可选）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}:8006/api/v1/after-sales"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"order_no\": \"{{order_no}}\", \"type\": \"REFUND_ONLY\", \"reason\": \"不想要了\"}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{buyer_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const d = pm.response.json();",
+              "if (d.code === 0) { pm.environment.set(\"after_sale_no\", d.data.after_sale_no); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "⑧ 商家审核（可选）",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}:8006/api/v1/after-sales/{{after_sale_no}}/review"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"approve\": true, \"reason\": \"\"}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{merchant_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "variable": []
+}
