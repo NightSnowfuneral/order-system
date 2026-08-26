@@ -74,7 +74,7 @@ CB_PRE = [
 items = [
     req("① 创建订单", "POST", "http://127.0.0.1:8003/api/v1/orders",
         body=json.dumps({
-            "client_request_id": "pm-1725252001",
+            "client_request_id": "pm-{{$timestamp}}",
             "items": [{"sku_id": 1, "quantity": 2}],
             "receiver_name": "张三",
             "receiver_phone": "13800138000",

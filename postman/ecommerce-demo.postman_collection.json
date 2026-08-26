@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "d7db28883dc241ba957936ba28b199cc",
+    "_postman_id": "76dffe17e6f44dadbe75dbeab7e547d2",
     "name": "ecommerce-demo",
     "description": "电商订单履约系统演示流程（①创建订单→②支付→③回调→④发货→⑤确认收货→⑥查询；⑦⑧售后退款）",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -21,7 +21,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\"client_request_id\": \"pm-1725252001\", \"items\": [{\"sku_id\": 1, \"quantity\": 2}], \"receiver_name\": \"张三\", \"receiver_phone\": \"13800138000\", \"receiver_address\": \"上海市浦东新区测试路1号\"}"
+          "raw": "{\"client_request_id\": \"pm-{{$timestamp}}\", \"items\": [{\"sku_id\": 1, \"quantity\": 2}], \"receiver_name\": \"张三\", \"receiver_phone\": \"13800138000\", \"receiver_address\": \"上海市浦东新区测试路1号\"}"
         },
         "auth": {
           "type": "bearer",
