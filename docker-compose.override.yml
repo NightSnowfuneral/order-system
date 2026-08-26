@@ -1,0 +1,17 @@
+# ============================================================
+# 2GB 内存小机优化（腾讯云 2核2GB 测试环境专用）
+# 说明：
+#   - docker compose 会自动加载本文件并合并到 docker-compose.yml
+#   - 默认 MySQL 8.0 / RabbitMQ 按大机内存参数运行，2GB 内存跑 10 个容器会 OOM
+#   - 普通机器（>=4GB）或本机 Windows 开发不需要优化，可删除本文件
+#   - 注意：override 的 command 是"整体替换"而非合并，故 mysql 的
+#     command 必须包含主文件全部参数（charset/collation）
+# ============================================================
+services:
+  mysql:
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-buffer-pool-size=256M --performance-schema=off --innodb-flush-log-at-trx-commit=2
+
+  rabbitmq:
+    environment:
+      # 内存高水位 0.4（达阈值拒绝新消息而非 OOM 崩溃；默认即为 0.4，显式声明）
+      RABBITMQ_VM_MEMORY_HIGH_WATERMARK_RELATIVE: "0.4"

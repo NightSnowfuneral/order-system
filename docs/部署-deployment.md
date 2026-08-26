@@ -245,6 +245,131 @@ Windows + Docker Desktop 仅用于本地开发、本地联调、开发人员验�
 
 ---
 
+## 19. 腾讯云 Rocky Linux 9 部署指南（2核2GB 测试环境）
+
+> 适用：腾讯云轻量/CVM 2核 2GB 40GB 系统盘，Rocky Linux 9。全部命令在服务器 root 下执行（或 sudo）。
+
+### 19.1 安全组 / 防火墙放行端口
+
+腾讯云**安全组**（控制台）放行（仅演示联调需要，生产只放 8000 + 22）：
+
+| 端口 | 用途 |
+|---|---|
+| 22 | SSH |
+| 8000 | Gateway 唯一对外入口（Postman 只需这个） |
+| 8001-8006 | 各微服务直连调试（可选） |
+| 3307 | MySQL 外部直连（可选，建议不放） |
+| 6379 / 5672 / 15672 | Redis / RabbitMQ（建议不放外网） |
+
+服务器内 `firewalld`（Rocky 默认）：`firewall-cmd --permanent --add-port=8000/tcp && firewall-cmd --reload`（放行端口以实际需要为准）。
+
+### 19.2 系统准备：swap（2GB 内存必须）
+
+```bash
+# 创建 2G swap 兜底（OOM 保护）
+fallocate -l 2G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+free -h   # 确认 Swap 已生效
+```
+
+### 19.3 安装 Docker（腾讯云内网镜像加速）
+
+```bash
+# 1) 配置 docker-ce 源（腾讯云内网，速度快）
+dnf install -y dnf-utils
+dnf config-manager --add-repo https://mirrors.cloud.tencent.com/docker-ce/linux/centos/docker-ce.repo
+# Rocky 9 需替换 repo 中的 $releasever
+sed -i 's/\$releasever/9/g' /etc/yum.repos.d/docker-ce.repo
+
+# 2) 安装
+dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+# 3) 配置镜像加速器（腾讯云服务器内网地址，不产生外网流量）
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'EOF'
+{"registry-mirrors": ["https://mirrors.tencentyun.com"]}
+EOF
+systemctl enable --now docker
+docker version   # 确认 Client/Server 均可用
+```
+
+> 带宽只有 3Mbps，首次拉取 mysql:8.0 / python:3.12-slim 等镜像约 1.5GB——用内网加速器后秒级拉取，不走外网。
+
+### 19.4 上传项目代码
+
+```bash
+# 方式 A（推荐）：Git 仓库拉取（代码已提交）
+yum install -y git && git clone <你的仓库地址> ecommerce && cd ecommerce
+
+# 方式 B：本机打包上传（不传 .env/卷数据）
+# 本机执行：git archive -o ecommerce.tar HEAD && scp ecommerce.tar root@<服务器IP>:~/
+tar xf ecommerce.tar
+```
+
+### 19.5 配置 .env（测试环境直接默认值）
+
+```bash
+cp .env.example .env
+```
+
+> 测试环境：默认密钥（dev-jwt-secret 等）即可直接使用，与仓库内 Linux 演示 token / Postman 文件匹配，导入即用。
+> 生产/正式：必须改 `JWT_SECRET`、`PAYMENT_SIGN_SECRET`、`SERVICE_TOKEN`、`MYSQL_ROOT_PASSWORD`、`RABBITMQ_DEFAULT_USER/PASS`（`openssl rand -hex 32` 生成），改后需用 `python3 scripts/gen_linux_demo.py --secret 新值` 重新生成演示 token。
+
+### 19.6 启动
+
+```bash
+# 2GB 内存优化自动生效（docker-compose.override.yml：MySQL buffer 256M + 关 performance_schema + RabbitMQ 水位 0.4）
+# --build-arg 使用腾讯云内网 pip 源：国内访问 pypi.org 的 CDN（files.pythonhosted.org）会超时导致
+# "pip install ... did not complete successfully: exit code: 2"（Dockerfile 已支持可选 PIP_INDEX_URL，不传则用默认源）
+docker compose build --build-arg PIP_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple
+docker compose up -d
+
+# 等待初始化（MySQL 首次建库 ~30s + 迁移/seed），观察健康状态
+watch -n 3 'docker compose ps'
+```
+
+预期：`mysql/redis/rabbitmq/gateway/各服务` 共 10 个容器 `Up (healthy)`，`migrate` 为 `Exited (0)`。
+
+### 19.7 验证
+
+```bash
+# 1) 网关健康
+curl -s http://127.0.0.1:8000/health
+
+# 2) 数据库表（Alembic 迁移已建 25 张业务表）
+docker exec order-mysql mysql -uroot -proot123 -e "SHOW DATABASES;" | grep _db
+
+# 3) 加载演示数据（幂等，可重复执行）——对应 Linux 演示 token/Postman
+docker compose exec -T mysql mysql -uroot -proot123 --default-character-set=utf8mb4 \
+  < database/demo/01-demo-data.sql
+# 预期输出：demo-data loaded OK
+
+# 4) 查看 seed 数据
+docker exec order-mysql mysql -uroot -proot123 -e "SELECT id,spu_no,name FROM product_db.spu;"
+```
+
+### 19.8 Postman 联调（走完整流程）
+
+1. 下载本仓库 `postman/linux/` 下两个文件：`电商演示-集合.postman_collection.json`、`电商演示-环境.postman_environment.json`。
+2. Postman → Import 导入两个文件。
+3. 右上角环境切换为 **电商演示**，编辑环境把 `base_url` 改为 `http://<服务器IP>`。
+4. 依次执行：①创建订单 → ②发起支付 → ③支付回调 → ④商家发货 → ⑤确认收货 → ⑥查询（验证手机号脱敏）→ ⑦⑧售后退款（可选）。
+5. token 已内嵌（无过期），无需手工复制；回调签名由 pre-request 脚本自动计算。
+
+### 19.9 2GB 内存常见问题
+
+| 现象 | 处理 |
+|---|---|
+| 容器反复重启 / MySQL 退出 | 确认 swap 已生效（19.2）；`docker compose logs mysql` 看是否 OOM killed |
+| 内存接近满 | `free -h` 确认；`docker stats` 看各容器占用；可删除 override 中不必要项或升级配置 |
+| 3Mbps 下构建很慢 | 确认 daemon.json 加速器配置后 `systemctl restart docker` 再重新构建 |
+| 端口不通 | 腾讯云安全组 + 服务器 firewalld 两层都要放行 |
+
+---
+
 ## 最终部署验收表
 
 > 状态说明：**Windows 开发验证** = 本机（Windows 10 + Docker Desktop）实际执行结果；**Linux 正式验收** = 以 Linux + Docker Engine + Docker Compose 为标准环境的正式部署验收（见第 16 节）。Windows 结果不能替代 Linux 验收。
