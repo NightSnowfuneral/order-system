@@ -1,16 +1,18 @@
 """生成 Linux 部署演示包（独立文件，不改动现有内容）：
-  1. linux_demo_tokens.env         —— 无过期 token（exp=100 年，等效永不过期）
-  2. postman/linux/ecommerce-demo-linux.postman_collection.json   —— Postman 集合（URL 用 {{base_url}}）
-  3. postman/linux/ecommerce-demo-linux.postman_environment.json  —— Postman 环境（token 内嵌 + base_url）
+  1. Linux演示Token.env                          —— 无过期 token（exp=100 年，等效永不过期）
+  2. postman/linux/电商演示-集合.postman_collection.json   —— Postman 集合（URL 完整硬编码，含端口）
+  3. postman/linux/电商演示-环境.postman_environment.json —— Postman 环境（token 内嵌 + base_url）
 
 用法：
-  python scripts/gen_linux_demo.py                # JWT_SECRET=dev-jwt-secret（.env.example 默认）
+  python scripts/gen_linux_demo.py                # JWT_SECRET=dev-jwt-secret，base_url=http://124.220.72.7
   python scripts/gen_linux_demo.py --secret xxx   # Linux 上若修改了 JWT_SECRET 则传入实际值
+  python scripts/gen_linux_demo.py --base-url http://127.0.0.1   # 本机调试用
 
 说明：
   - 对应 database/demo/01-demo-data.sql 的演示数据（sku_id 4-7、buyer003、merchant002）
   - token 无需手工复制：Postman 环境文件内嵌，Import 即用
-  - Linux 部署后：改 base_url 环境变量为服务器 IP（如 http://192.168.1.100）
+  - 集合 URL 用完整地址（Postman 无法解析以 {{变量}}: 开头的 raw URL，导入后地址栏为空）
+  - 换服务器：改集合 URL（或 --base-url 重新生成）
 """
 import argparse
 import json
@@ -119,38 +121,40 @@ def cb_pre(sign_secret: str) -> list[str]:
     ]
 
 
-def build_collection(sign_secret: str):
+def build_collection(sign_secret: str, base_url: str):
+    """URL 用完整地址（Postman 无法解析以 {{变量}}: 开头的 raw URL，导入后地址栏为空）"""
+    base = base_url.rstrip("/")
     items = [
-        req("① 创建订单", "POST", "{{base_url}}:8003/api/v1/orders",
+        req("① 创建订单", "POST", f"{base}:8003/api/v1/orders",
             body=json.dumps({
-                "client_request_id": "pm-linux-1",
+                "client_request_id": "pm-{{$timestamp}}",
                 "items": [{"sku_id": 4, "quantity": 2}],
                 "receiver_name": "李四",
                 "receiver_phone": "13912345678",
                 "receiver_address": "北京市朝阳区演示路 88 号",
             }, ensure_ascii=False),
             token_var="buyer_token", test=EXTRACT_ORDER),
-        req("② 发起支付", "POST", "{{base_url}}:8004/api/v1/payments",
+        req("② 发起支付", "POST", f"{base}:8004/api/v1/payments",
             body='{"order_no": "{{order_no}}", "method": "alipay", "amount": "158.00"}',
             token_var="buyer_token", test=EXTRACT_PAYMENT),
-        req("③ 支付回调（SYSTEM）", "POST", "{{base_url}}:8004/api/v1/payments/callback",
+        req("③ 支付回调（SYSTEM）", "POST", f"{base}:8004/api/v1/payments/callback",
             body=json.dumps({
                 "callback_id": "{{cb_id}}", "payment_no": "{{payment_no}}",
                 "trade_no": "{{cb_trade_no}}", "amount": "158.00",
                 "result": "success", "timestamp": "{{cb_ts}}", "sign": "{{cb_sign}}",
             }, ensure_ascii=False),
             token_var="system_token", pre=cb_pre(sign_secret)),
-        req("④ 商家发货", "POST", "{{base_url}}:8003/api/v1/orders/{{order_no}}/ship",
+        req("④ 商家发货", "POST", f"{base}:8003/api/v1/orders/{{order_no}}/ship",
             body=json.dumps({"carrier": "顺丰速运", "tracking_no": "SF-LINUX-001"}, ensure_ascii=False),
             token_var="merchant_token"),
-        req("⑤ 确认收货", "POST", "{{base_url}}:8003/api/v1/orders/{{order_no}}/confirm",
+        req("⑤ 确认收货", "POST", f"{base}:8003/api/v1/orders/{{order_no}}/confirm",
             token_var="buyer_token"),
-        req("⑥ 查询订单（验证脱敏）", "GET", "{{base_url}}:8003/api/v1/orders/{{order_no}}",
+        req("⑥ 查询订单（验证脱敏）", "GET", f"{base}:8003/api/v1/orders/{{order_no}}",
             token_var="buyer_token"),
-        req("⑦ 申请售后（可选）", "POST", "{{base_url}}:8006/api/v1/after-sales",
+        req("⑦ 申请售后（可选）", "POST", f"{base}:8006/api/v1/after-sales",
             body=json.dumps({"order_no": "{{order_no}}", "type": "REFUND_ONLY", "reason": "不想要了"}, ensure_ascii=False),
             token_var="buyer_token", test=EXTRACT_AFTER_SALE),
-        req("⑧ 商家审核（可选）", "POST", "{{base_url}}:8006/api/v1/after-sales/{{after_sale_no}}/review",
+        req("⑧ 商家审核（可选）", "POST", f"{base}:8006/api/v1/after-sales/{{after_sale_no}}/review",
             body=json.dumps({"approve": True, "reason": ""}, ensure_ascii=False),
             token_var="merchant_token"),
     ]
@@ -158,7 +162,7 @@ def build_collection(sign_secret: str):
         "info": {
             "_postman_id": uuid.uuid4().hex,
             "name": "ecommerce-demo-linux",
-            "description": "Linux 部署演示流程（数据来自 database/demo/01-demo-data.sql；token 无过期；base_url 改为服务器地址）",
+            "description": "Linux 部署演示流程（数据来自 database/demo/01-demo-data.sql；token 无过期；URL 已含服务器地址与端口，换服务器需改 URL）",
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },
         "item": items,
@@ -192,8 +196,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="生成 Linux 部署演示包（token + Postman 文件）")
     parser.add_argument("--secret", default="dev-jwt-secret",
                         help="JWT_SECRET（Linux 上若修改过 .env 请传入实际值）")
-    parser.add_argument("--base-url", default="http://127.0.0.1",
-                        help="Linux 服务器地址（Postman 环境 base_url 默认值）")
+    parser.add_argument("--base-url", default="http://124.220.72.7",
+                        help="Linux 服务器地址（Postman 环境 base_url 默认值；本机调试时传 http://127.0.0.1）")
     parser.add_argument("--sign-secret", default="dev-callback-sign-secret",
                         help="PAYMENT_SIGN_SECRET（Linux 上若修改过 .env 请传入实际值）")
     args = parser.parse_args()
@@ -211,7 +215,7 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     col_path = out_dir / "电商演示-集合.postman_collection.json"
     env_path = out_dir / "电商演示-环境.postman_environment.json"
-    col_path.write_text(json.dumps(build_collection(args.sign_secret), ensure_ascii=False, indent=2), encoding="utf-8")
+    col_path.write_text(json.dumps(build_collection(args.sign_secret, args.base_url), ensure_ascii=False, indent=2), encoding="utf-8")
     env_path.write_text(json.dumps(build_env(tokens, args.base_url), ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"已生成（JWT_SECRET={args.secret}，token 有效期 100 年）:")

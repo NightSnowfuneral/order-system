@@ -353,9 +353,11 @@ docker exec order-mysql mysql -uroot -proot123 -e "SELECT id,spu_no,name FROM pr
 
 ### 19.8 Postman 联调（走完整流程）
 
-1. 下载本仓库 `postman/linux/` 下两个文件：`电商演示-集合.postman_collection.json`、`电商演示-环境.postman_environment.json`。
+完整操作步骤、8 步请求体、期望响应、验证点与故障排查见 [Postman联调指南-postman-guide.md](Postman联调指南-postman-guide.md)。快速开始：
+
+1. 下载本仓库 `postman/linux/` 下两个文件：`电商演示-集合.postman_collection.json`、`电商演示-环境.postman_environment.json`（URL 已内置服务器地址+端口 `http://124.220.72.7:8003` 等，token 内嵌，导入即用；换服务器时改集合 URL 或重新生成）。
 2. Postman → Import 导入两个文件。
-3. 右上角环境切换为 **电商演示**，编辑环境把 `base_url` 改为 `http://<服务器IP>`。
+3. 右上角环境切换为 **ecommerce-demo-linux**，依次执行 ①创建订单 → ②支付 → ③回调 → ④发货 → ⑤确认收货 → ⑥查询 → ⑦⑧售后。
 4. 依次执行：①创建订单 → ②发起支付 → ③支付回调 → ④商家发货 → ⑤确认收货 → ⑥查询（验证手机号脱敏）→ ⑦⑧售后退款（可选）。
 5. token 已内嵌（无过期），无需手工复制；回调签名由 pre-request 脚本自动计算。
 

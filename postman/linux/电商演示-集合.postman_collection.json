@@ -1,8 +1,8 @@
 {
   "info": {
-    "_postman_id": "627faeb5a1704a728d0679781e68969c",
+    "_postman_id": "576bb1a42bfb4bfeaed4f39b002fbdcd",
     "name": "ecommerce-demo-linux",
-    "description": "Linux 部署演示流程（数据来自 database/demo/01-demo-data.sql；token 无过期；base_url 改为服务器地址）",
+    "description": "Linux 部署演示流程（数据来自 database/demo/01-demo-data.sql；token 无过期；URL 已含服务器地址与端口，换服务器需改 URL）",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -17,11 +17,11 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}:8003/api/v1/orders"
+          "raw": "http://124.220.72.7:8003/api/v1/orders"
         },
         "body": {
           "mode": "raw",
-          "raw": "{\"client_request_id\": \"pm-linux-1\", \"items\": [{\"sku_id\": 4, \"quantity\": 2}], \"receiver_name\": \"李四\", \"receiver_phone\": \"13912345678\", \"receiver_address\": \"北京市朝阳区演示路 88 号\"}"
+          "raw": "{\"client_request_id\": \"pm-{{$timestamp}}\", \"items\": [{\"sku_id\": 4, \"quantity\": 2}], \"receiver_name\": \"李四\", \"receiver_phone\": \"13912345678\", \"receiver_address\": \"北京市朝阳区演示路 88 号\"}"
         },
         "auth": {
           "type": "bearer",
@@ -58,7 +58,7 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}:8004/api/v1/payments"
+          "raw": "http://124.220.72.7:8004/api/v1/payments"
         },
         "body": {
           "mode": "raw",
@@ -99,7 +99,7 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}:8004/api/v1/payments/callback"
+          "raw": "http://124.220.72.7:8004/api/v1/payments/callback"
         },
         "body": {
           "mode": "raw",
@@ -145,7 +145,7 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}:8003/api/v1/orders/{{order_no}}/ship"
+          "raw": "http://124.220.72.7:8003/api/v1/orders/{order_no}/ship"
         },
         "body": {
           "mode": "raw",
@@ -174,7 +174,7 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}:8003/api/v1/orders/{{order_no}}/confirm"
+          "raw": "http://124.220.72.7:8003/api/v1/orders/{order_no}/confirm"
         },
         "auth": {
           "type": "bearer",
@@ -199,7 +199,7 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}:8003/api/v1/orders/{{order_no}}"
+          "raw": "http://124.220.72.7:8003/api/v1/orders/{order_no}"
         },
         "auth": {
           "type": "bearer",
@@ -224,7 +224,7 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}:8006/api/v1/after-sales"
+          "raw": "http://124.220.72.7:8006/api/v1/after-sales"
         },
         "body": {
           "mode": "raw",
@@ -265,7 +265,7 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}:8006/api/v1/after-sales/{{after_sale_no}}/review"
+          "raw": "http://124.220.72.7:8006/api/v1/after-sales/{after_sale_no}/review"
         },
         "body": {
           "mode": "raw",
