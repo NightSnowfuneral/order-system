@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "shared" / "src"))
 from shared.auth import USER_TOKEN, create_token  # noqa: E402
 
 JWT_SECRET = "dev-jwt-secret"
-EXPIRES = 86400  # 24h，方便演示期间反复使用
+EXPIRES = 365 * 24 * 3600 * 100  # 100 年，等效无过期（随时可测试，无需重复生成）
 
 BUYER_PERMS = [
     "product:view", "order:create", "order:view_self", "order:cancel_self",

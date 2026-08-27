@@ -3,7 +3,7 @@
 从 .demo_tokens.env 读取 4 个身份 token，生成:
   postman/ecommerce-demo.postman_collection.json  （8 个请求，含签名/提取脚本）
   postman/ecommerce-demo.postman_environment.json（环境变量，token 内嵌）
-用法: python scripts/gen_postman_files.py  （token 过期后重跑一次再重新导入即可）
+用法: python scripts/gen_postman_files.py  （token 100 年无过期；重新生成仅用于换 JWT_SECRET 等场景）
 """
 import json
 import uuid

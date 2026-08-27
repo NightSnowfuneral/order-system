@@ -141,7 +141,7 @@ Authorization: Bearer {{merchant_token}}
 | Request timed out | 端口未放行（安全组+firewalld 都要放 8000-8006）；或 URL 不带端口（默认 80）；或 Postman 代理开启（Settings→Proxy 关闭） |
 | 导入后 URL 为空 | 用了旧版 `{{base_url}}:` 开头的集合文件——用本仓库最新版重新导入 |
 | 40101 TOKEN_INVALID | token 被手动复制破坏字符——从环境文件重新导入，或删除环境后重新 Import |
-| 40102 TOKEN_EXPIRED | token 过期（24h 版）；Linux 演示包 token 100 年无过期，直接用 Linux 版 |
+| 40102 TOKEN_EXPIRED | 两个 Postman 包（本机版/Linux 版）token 均为 100 年无过期——若报此错说明服务器 JWT_SECRET 与生成时不一致（改过密钥需用 `gen_demo_tokens.py`/`gen_linux_demo.py --secret 新值` 重新生成） |
 | 40103 TOKEN_TYPE_MISMATCH | 用了错误身份的 token（如 BUYER 调回调接口） |
 | ①返回库存不足 40910 | 演示 SKU 库存被之前流程耗尽——重跑 `01-demo-data.sql` 重置（幂等） |
 | ②支付返回 40900 订单当前不可支付 | `{{order_no}}` 指向的订单不是 PENDING_PAYMENT（最常见：旧版集合 `client_request_id` 固定，①幂等命中之前已取消/已支付的订单）。处理：确认导入的是最新集合（`client_request_id` 为 `pm-{{$timestamp}}` 动态值），删掉旧环境重新导入后**从①开始重跑** |
